@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Badminton Pro - System & Scoreboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Supabase JS Client v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: { tiketBlue: '#0064D2', tiketYellow: '#FEBE00', tiketDark: '#1C2930', tiketGray: '#F5F6F8', bwfGreen: '#0d5c46' }
+                }
+            }
+        }
+    </script>
+    <style>
+        .court-bg { background-color: #0d5c46; }
+        .court-line { border-color: rgba(255, 255, 255, 0.9); }
+        .tab-active { border-bottom: 3px solid #0064D2; color: #0064D2; font-weight: 700; }
+        .tab-inactive { color: #64748B; font-weight: 600; }
+        .tab-inactive:hover { color: #0064D2; }
+
+        /* ORIENTASI LAPANGAN WASIT */
+        .court-container { display: flex; flex-direction: column; height: 320px; }
+        .court-side { display: flex; flex: 1; gap: 0.25rem; }
+        .net-line { width: 100%; height: 0.5rem; margin: 0.25rem 0; flex-direction: row; }
+        .net-line-inner { width: 100%; height: 2px; border-top-width: 2px; }
+
+        .mode-landscape .court-container { flex-direction: row; height: 260px; }
+        .mode-landscape .court-side { flex-direction: column; flex: 1; }
+        .mode-landscape .net-line { width: 0.5rem; height: 100%; margin: 0 0.25rem; flex-direction: column; }
+        .mode-landscape .net-line-inner { width: 2px; height: 100%; border-left-width: 2px; border-top-width: 0; }
+
+        @media (orientation: landscape) {
+            .auto-landscape .court-container { flex-direction: row; height: 260px; }
+            .auto-landscape .court-side { flex-direction: column; flex: 1; }
+            .auto-landscape .net-line { width: 0.5rem; height: 100%; margin: 0 0.25rem; flex-direction: column; }
+            .auto-landscape .net-line-inner { width: 2px; height: 100%; border-left-width: 2px; border-top-width: 0; }
+        }
+    </style>
+</head>
+<body class="bg-tiketGray text-tiketDark min-h-screen">
+
+    <!-- MODAL PIN ADMIN -->
+    <div id="pinModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-6 text-center shadow-2xl space-y-4">
+            <div class="w-12 h-12 bg-blue-100 text-tiketBlue rounded-full flex items-center justify-center mx-auto text-2xl font-bold">🔒</div>
+            <div>
+                <h3 class="font-extrabold text-lg text-tiketDark">Otorisasi Sistem</h3>
+                <p class="text-xs text-slate-500 mt-1">Masukkan Kode Keamanan untuk melanjutkan.</p>
+            </div>
+            <input type="password" id="pinInput" maxlength="6" placeholder="******" class="w-full text-center text-2xl font-black tracking-widest border border-slate-300 rounded-xl p-3 outline-none focus:border-tiketBlue">
+            <div class="flex gap-2">
+                <button onclick="closePinModal()" class="flex-1 bg-slate-100 text-slate-600 font-bold py-2.5 rounded-xl text-xs">Batal</button>
+                <button onclick="submitPin()" class="flex-1 bg-tiketBlue text-white font-bold py-2.5 rounded-xl text-xs shadow">Verifikasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Navbar -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 border-b border-slate-100">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-tiketBlue text-white p-2 rounded-xl text-xl shadow-md">🏸</div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-tiketBlue leading-none">BADMINTON PRO</h1>
+                    <span id="activeTrnBadge" class="text-[10px] font-bold text-amber-500 uppercase tracking-widest">Menghubungkan Server...</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div id="adminBadge" class="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200 flex items-center gap-1">
+                    <span>🔒</span> Tamu
+                </div>
+                <div id="syncIndicator" title="Status Realtime Supabase" class="w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse shadow"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200 shadow-sm mb-6 sticky top-[60px] z-40">
+        <div class="max-w-6xl mx-auto px-4 flex gap-6 overflow-x-auto">
+            <button onclick="switchTab('jadwal')" id="tab-jadwal" class="tab-active py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
+                <span>📋</span> Jadwal & Riwayat
+            </button>
+            <button onclick="checkPinAndSwitch('wasit')" id="tab-wasit" class="tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
+                <span>⚡</span> Panel Wasit
+            </button>
+            <button onclick="switchTab('klasemen')" id="tab-klasemen" class="tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
+                <span>🏆</span> Klasemen
+            </button>
+            <button onclick="checkPinAndSwitch('pemain')" id="tab-pemain" class="tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
+                <span>👥</span> Kelola Pemain
+            </button>
+            <button onclick="checkPinAndSwitch('admin')" id="tab-admin" class="tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
+                <span>⚙️</span> Admin
+            </button>
+        </div>
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 pb-16">
+
+        <!-- ========================================== -->
+        <!-- TAB 1: JADWAL & RIWAYAT PERTANDINGAN       -->
+        <!-- ========================================== -->
+        <div id="view-jadwal" class="block space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Form Buat Jadwal -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-extrabold text-base mb-3 text-tiketDark flex items-center gap-2">
+                        <span>📅</span> Buat Jadwal
+                    </h3>
+                    <form onsubmit="addSchedule(event)" class="space-y-3 text-xs font-semibold">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-slate-500 mb-1">Kategori</label>
+                                <select id="schedKat" onchange="renderSchedForm()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white">
+                                    <option value="Turnamen">Turnamen</option>
+                                    <option value="Funmatch">Funmatch</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-slate-500 mb-1">Tipe</label>
+                                <select id="schedTipe" onchange="renderSchedForm()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white">
+                                    <option value="Single">Single</option>
+                                    <option value="Ganda">Ganda</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="schedSubGroupWrapper" class="hidden">
+                            <label class="block text-slate-500 mb-1">Grup Turnamen</label>
+                            <select id="schedSubGroup" onchange="renderSchedForm()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white">
+                                <option value="Single A">Single A</option>
+                                <option value="Single B">Single B</option>
+                            </select>
+                        </div>
+
+                        <div id="schedStandardTeams" class="space-y-3">
+                            <div>
+                                <label class="block text-slate-500 mb-1">Tim / Pemain 1</label>
+                                <select id="schedTeam1" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white"></select>
+                            </div>
+                            <div>
+                                <label class="block text-slate-500 mb-1">Tim / Pemain 2</label>
+                                <select id="schedTeam2" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white"></select>
+                            </div>
+                        </div>
+
+                        <div id="schedFunGanda" class="hidden space-y-2">
+                            <div>
+                                <label class="block text-slate-500 mb-1">Tim 1 (2 Pemain)</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <select id="schedFun1A" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
+                                    <select id="schedFun1B" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-slate-500 mb-1">Tim 2 (2 Pemain)</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <select id="schedFun2A" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
+                                    <select id="schedFun2B" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-slate-500 mb-1">Sesi / Partai Ke-</label>
+                            <input type="text" id="schedTime" placeholder="Contoh: Partai 1" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white">
+                        </div>
+                        <button type="submit" class="w-full bg-tiketBlue text-white font-bold py-3 rounded-xl shadow-md hover:bg-blue-700 transition">
+                            ➕ Tambah ke Jadwal
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Jadwal -->
+                <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-extrabold text-base text-tiketDark mb-3">📋 Antrean Jadwal (Realtime)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="text-slate-400 border-b border-slate-100 uppercase">
+                                <tr>
+                                    <th class="pb-2">Partai</th>
+                                    <th class="pb-2">Kategori</th>
+                                    <th class="pb-2">Pertandingan</th>
+                                    <th class="pb-2 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schedTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Riwayat Hasil -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-extrabold text-base text-tiketDark mb-4">📝 Riwayat Hasil</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-slate-400 border-b border-slate-100 uppercase">
+                            <tr>
+                                <th class="pb-2">#</th>
+                                <th class="pb-2">Kategori</th>
+                                <th class="pb-2">Laga</th>
+                                <th class="pb-2 text-center">Skor</th>
+                                <th class="pb-2 text-emerald-600 font-bold">Pemenang</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: PANEL WASIT (SCOREBOARD & COURT UI) -->
+        <!-- ========================================== -->
+        <div id="view-wasit" class="space-y-4 max-w-xl mx-auto hidden auto-landscape">
+            
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200" id="setup-panel">
+                <h2 class="font-extrabold text-lg mb-4 flex items-center gap-2"><span class="text-tiketBlue">⚙️</span> Setup Wasit</h2>
+                <div class="space-y-3.5 text-xs font-semibold">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-slate-500 mb-1">Kategori</label>
+                            <select id="wasitKat" onchange="renderWasitForm()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white">
+                                <option value="Turnamen">Turnamen</option>
+                                <option value="Funmatch">Funmatch</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-500 mb-1">Tipe Laga</label>
+                            <select id="wasitTipe" onchange="renderWasitForm()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white">
+                                <option value="Single">Single (Tunggal)</option>
+                                <option value="Ganda">Ganda</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="wasitSubGroupWrapper" class="hidden">
+                        <label class="block text-slate-500 mb-1">Grup Turnamen</label>
+                        <select id="wasitSubGroup" onchange="renderWasitForm()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white">
+                            <option value="Single A">Single A</option>
+                            <option value="Single B">Single B</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-slate-500 mb-1">Sistem Poin</label>
+                        <select id="wasitSys" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white font-medium">
+                            <option value="rally30">30 Rally Point (Pindah Tempat Poin 15)</option>
+                            <option value="classic15">15 Classic (Service Over)</option>
+                        </select>
+                    </div>
+
+                    <div id="wasitStandardTeams" class="grid grid-cols-2 gap-3 pt-1">
+                        <div class="bg-blue-50/60 p-3 rounded-xl border border-blue-100">
+                            <label class="block text-tiketBlue font-bold mb-1">Tim 1 (Atas/Kiri)</label>
+                            <select id="wasitTeam1" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:border-tiketBlue bg-white text-xs"></select>
+                        </div>
+                        <div class="bg-rose-50/60 p-3 rounded-xl border border-rose-100">
+                            <label class="block text-rose-600 font-bold mb-1">Tim 2 (Bawah/Kanan)</label>
+                            <select id="wasitTeam2" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:border-tiketBlue bg-white text-xs"></select>
+                        </div>
+                    </div>
+
+                    <div id="wasitFunGanda" class="hidden space-y-3 pt-1">
+                        <div class="bg-blue-50/60 p-3 rounded-xl border border-blue-100 space-y-2">
+                            <label class="block text-tiketBlue font-bold">Tim 1 (Atas/Kiri)</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="wasitFun1A" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
+                                <select id="wasitFun1B" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
+                            </div>
+                        </div>
+                        <div class="bg-rose-50/60 p-3 rounded-xl border border-rose-100 space-y-2">
+                            <label class="block text-rose-600 font-bold">Tim 2 (Bawah/Kanan)</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="wasitFun2A" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
+                                <select id="wasitFun2B" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="startMatch()" class="w-full bg-tiketYellow hover:bg-yellow-500 text-tiketDark font-extrabold py-3.5 rounded-xl shadow-md transition text-sm mt-2">
+                        🚀 Mulai Pertandingan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scoreboard -->
+            <div id="match-panel" class="hidden space-y-3">
+                <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-slate-200 text-xs font-bold">
+                    <span class="text-slate-500">Klik pemain untuk atur servis</span>
+                    <button onclick="toggleCourtOrientation()" class="bg-slate-100 hover:bg-slate-200 text-tiketBlue px-3 py-1.5 rounded-lg border border-slate-200">
+                        🔄 Putar Lapangan
+                    </button>
+                </div>
+
+                <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-xl border border-slate-800">
+                    <div class="flex justify-between items-center font-bold mb-2">
+                        <div class="flex items-center gap-2">
+                            <span id="serveIndA" class="w-3 h-3 rounded-full bg-teal-400 hidden shadow-[0_0_10px_rgba(45,212,191,0.9)]"></span>
+                            <span id="dispTeamA" class="text-slate-100 text-sm">Tim 1</span>
+                        </div>
+                        <span id="scoreA" class="text-3xl font-black text-teal-400">0</span>
+                    </div>
+                    <div class="w-full h-[1px] bg-slate-800 my-1"></div>
+                    <div class="flex justify-between items-center font-bold mt-2">
+                        <div class="flex items-center gap-2">
+                            <span id="serveIndB" class="w-3 h-3 rounded-full bg-teal-400 hidden shadow-[0_0_10px_rgba(45,212,191,0.9)]"></span>
+                            <span id="dispTeamB" class="text-slate-100 text-sm">Tim 2</span>
+                        </div>
+                        <span id="scoreB" class="text-3xl font-black text-blue-400">0</span>
+                    </div>
+                </div>
+
+                <div class="bg-teal-50 text-teal-900 text-xs font-bold px-3.5 py-2.5 rounded-xl border border-teal-200 flex justify-between items-center shadow-sm">
+                    <span id="umpireLog">Love all. Play.</span>
+                    <span id="sysBadge" class="bg-teal-700 text-white px-2 py-0.5 rounded text-[10px] uppercase">Rally 30</span>
+                </div>
+
+                <button onclick="addScore('top')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3.5 rounded-xl shadow border border-slate-700 text-base active:scale-95 transition">
+                    +1 Poin (Tim 1)
+                </button>
+
+                <!-- Lapangan BWF -->
+                <div id="courtWrapper" class="relative w-full court-bg rounded-2xl border-4 court-line shadow-inner p-1.5 overflow-hidden">
+                    <div class="court-container">
+                        <div class="court-side">
+                            <div onclick="setManualServer('top', 'left')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                <span id="dotTopLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
+                                <span id="posTopLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                            </div>
+                            <div onclick="setManualServer('top', 'right')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                <span id="dotTopRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
+                                <span id="posTopRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                            </div>
+                        </div>
+
+                        <div class="net-line bg-white/40 my-0.5 relative flex items-center justify-center">
+                            <div class="net-line-inner bg-white border-dashed border-white/80 absolute"></div>
+                            <button onclick="swapCourtSides()" class="absolute z-10 bg-slate-900 text-white p-2 rounded-xl shadow-lg border border-slate-700 active:scale-90 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                            </button>
+                        </div>
+
+                        <div class="court-side">
+                            <div onclick="setManualServer('bottom', 'left')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                <span id="dotBottomLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
+                                <span id="posBottomLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                            </div>
+                            <div onclick="setManualServer('bottom', 'right')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                <span id="dotBottomRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
+                                <span id="posBottomRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="addScore('bottom')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3.5 rounded-xl shadow border border-slate-700 text-base active:scale-95 transition">
+                    +1 Poin (Tim 2)
+                </button>
+
+                <div class="grid grid-cols-4 gap-2 pt-1">
+                    <button onclick="pindahBolaManual()" class="col-span-2 bg-white text-tiketBlue border border-tiketBlue font-bold py-2.5 rounded-xl text-xs active:bg-blue-50">
+                        🔄 Pindah Bola
+                    </button>
+                    <button onclick="undoScore()" class="bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs active:bg-slate-300">
+                        ↩️ Undo
+                    </button>
+                    <button onclick="saveMatchResult()" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs shadow active:bg-emerald-700">
+                        💾 Simpan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: KLASEMEN (DINAMIS DARI DB)          -->
+        <!-- ========================================== -->
+        <div id="view-klasemen" class="hidden space-y-6">
+            <div class="bg-gradient-to-r from-tiketBlue to-blue-600 rounded-2xl p-5 text-white shadow-md flex justify-between items-center">
+                <div>
+                    <h2 class="font-extrabold text-xl">Klasemen Berjalan</h2>
+                    <p class="text-xs text-blue-100">Otomatis dihitung dari hasil pertandingan.</p>
+                </div>
+                <span class="text-3xl">🏆</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Klasemen Ganda -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-sm text-amber-500 mb-3 border-b border-slate-100 pb-2">👥 GANDA</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="text-slate-400 border-b border-slate-100">
+                                <tr><th class="pb-2">Pos</th><th class="pb-2">Tim</th><th class="pb-2 text-center">M</th><th class="pb-2 text-center">Win</th><th class="pb-2 text-center">Poin</th></tr>
+                            </thead>
+                            <tbody id="tableKlasemenGanda" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Klasemen Single A -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-sm text-emerald-600 mb-3 border-b border-slate-100 pb-2">👤 SINGLE A</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="text-slate-400 border-b border-slate-100">
+                                <tr><th class="pb-2">Pos</th><th class="pb-2">Pemain</th><th class="pb-2 text-center">M</th><th class="pb-2 text-center">Win</th><th class="pb-2 text-center">Poin</th></tr>
+                            </thead>
+                            <tbody id="tableKlasemenSingleA" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Klasemen Single B -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-sm text-blue-600 mb-3 border-b border-slate-100 pb-2">👤 SINGLE B</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="text-slate-400 border-b border-slate-100">
+                                <tr><th class="pb-2">Pos</th><th class="pb-2">Pemain</th><th class="pb-2 text-center">M</th><th class="pb-2 text-center">Win</th><th class="pb-2 text-center">Poin</th></tr>
+                            </thead>
+                            <tbody id="tableKlasemenSingleB" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: KELOLA PEMAIN                       -->
+        <!-- ========================================== -->
+        <div id="view-pemain" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Form Tambah Pemain -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-extrabold text-base mb-3 text-tiketDark flex items-center gap-2">
+                        <span>👤</span> Tambah Pemain
+                    </h3>
+                    <form onsubmit="addPlayer(event)" class="space-y-3 text-xs font-semibold">
+                        <div>
+                            <label class="block text-slate-500 mb-1">Nama Pemain / Tim Ganda</label>
+                            <input type="text" id="newPlayerName" placeholder="Contoh: Budi Hartono" required class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue">
+                        </div>
+                        <div>
+                            <label class="block text-slate-500 mb-1">Kategori / Grup</label>
+                            <select id="newPlayerGroup" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white">
+                                <option value="Single A">Single A (Turnamen)</option>
+                                <option value="Single B">Single B (Turnamen)</option>
+                                <option value="Ganda">Ganda (Turnamen)</option>
+                                <option value="Member Biasa">Member Biasa (Non-Turnamen)</option>
+                            </select>
+                        </div>
+                        <button type="submit" id="btnSimpanPemain" class="w-full bg-tiketBlue text-white font-bold py-3 rounded-xl shadow-md hover:bg-blue-700 transition">
+                            💾 Simpan Data
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Seluruh Pemain -->
+                <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-extrabold text-base text-tiketDark mb-3">Database Pemain</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="text-slate-400 border-b border-slate-100 uppercase">
+                                <tr>
+                                    <th class="pb-2">Nama</th>
+                                    <th class="pb-2">Kategori</th>
+                                    <th class="pb-2 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="playerTableBody" class="divide-y divide-slate-100">
+                                <tr><td colspan="3" class="py-4 text-center text-slate-400">Loading data database...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 5: ADMIN & TURNAMEN BARU               -->
+        <!-- ========================================== -->
+        <div id="view-admin" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto space-y-4">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+                    <span class="text-3xl">⚙️</span>
+                    <div>
+                        <h3 class="font-extrabold text-lg text-tiketDark">Turnamen Periode Baru</h3>
+                        <p class="text-xs text-slate-500">Mulai sesi/turnamen baru, data lama akan disimpan.</p>
+                    </div>
+                </div>
+
+                <form onsubmit="createNewTournament(event)" class="space-y-4 text-xs font-semibold">
+                    <div>
+                        <label class="block text-slate-500 mb-1">Nama Turnamen</label>
+                        <input type="text" id="newTrnName" placeholder="Contoh: Badminton Pro Seri 2" required class="w-full border border-slate-300 rounded-xl p-3 text-sm outline-none focus:border-tiketBlue">
+                    </div>
+                    <button type="submit" class="w-full bg-tiketYellow hover:bg-yellow-500 text-tiketDark font-extrabold py-3.5 rounded-xl shadow transition">
+                        🚀 Buat Turnamen Baru
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SUPABASE JAVASCRIPT LOGIC -->
+    <script>
+        // 1. Inisialisasi Supabase Client (Variabel diubah ke supabaseClient)
+        const SUPABASE_URL = 'https://xwnggzelmnfgqvwqkgpg.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_jH5fBms7IwrxLRwXKAc0tw_i4YawVar';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // 2. Global State Variables
+        let isAdminAuthenticated = false;
+        let pendingTab = null;
+        let activeTournament = null;
+        let customPlayers = [];
+        let schedules = [];
+        let historyList = [];
+        let match = {
+            active: false, category: 'Single A', system: 'rally30', isSingle: true,
+            teamTop: { name: '', players: [], score: 0 },
+            teamBottom: { name: '', players: [], score: 0 },
+            servingSide: 'top', servePos: 'right', history: []
+        };
+
+        // 3. Init Aplikasi
+        document.addEventListener('DOMContentLoaded', async () => {
+            switchTab('jadwal');
+            await initApp();
+            setupRealtimeSubscriptions();
+        });
+
+        // 4. Fetching Data Utama
+        async function initApp() {
+            setSyncStatus(true);
+            
+            // Get Active Tournament
+            let { data: trnData } = await supabaseClient.from('tournaments').select('*').eq('status', 'active').limit(1);
+            
+            if (!trnData || trnData.length === 0) {
+                // Auto create jika kosong
+                const res = await supabaseClient.from('tournaments').insert([{ name: 'Turnamen Default' }]).select();
+                activeTournament = res.data[0];
+            } else {
+                activeTournament = trnData[0];
+            }
+            
+            document.getElementById('activeTrnBadge').innerText = activeTournament.name;
+
+            // Load Data secara paralel
+            await Promise.all([ loadPlayers(), loadSchedules(), loadHistory() ]);
+            
+            setSyncStatus(false);
+        }
+
+        function setSyncStatus(isSyncing) {
+            const ind = document.getElementById('syncIndicator');
+            ind.className = isSyncing ? "w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse shadow" : "w-2.5 h-2.5 bg-emerald-500 rounded-full shadow";
+        }
+
+        // =====================================
+        // SUPABASE: REALTIME LISTENERS
+        // =====================================
+        function setupRealtimeSubscriptions() {
+            supabaseClient.channel('public-updates')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, () => { loadPlayers(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'schedules' }, () => { loadSchedules(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'match_history' }, () => { loadHistory(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, () => { window.location.reload(); })
+                .subscribe();
+        }
+
+        // =====================================
+        // SUPABASE: FETCH (READ)
+        // =====================================
+        async function loadPlayers() {
+            const { data } = await supabaseClient.from('players').select('*').eq('tournament_id', activeTournament.id).order('created_at', { ascending: true });
+            customPlayers = data || [];
+            renderPlayerList();
+            renderWasitForm();
+            renderSchedForm();
+        }
+
+        async function loadSchedules() {
+            const { data } = await supabaseClient.from('schedules').select('*').eq('tournament_id', activeTournament.id).order('created_at', { ascending: true });
+            schedules = data || [];
+            renderSchedules();
+        }
+
+        async function loadHistory() {
+            const { data } = await supabaseClient.from('match_history').select('*').eq('tournament_id', activeTournament.id).order('created_at', { ascending: false });
+            historyList = data || [];
+            renderHistory();
+            renderKlasemen();
+        }
+
+        // =====================================
+        // SUPABASE: INSERT / DELETE (WRITE)
+        // =====================================
+        async function addPlayer(e) {
+            e.preventDefault();
+            if (!isAdminAuthenticated) { checkPinAndSwitch('pemain'); return; }
+            
+            const btn = document.getElementById('btnSimpanPemain');
+            btn.innerText = "⏳ Menyimpan..."; btn.disabled = true;
+
+            const name = document.getElementById('newPlayerName').value;
+            const grp = document.getElementById('newPlayerGroup').value;
+
+            await supabaseClient.from('players').insert([{ tournament_id: activeTournament.id, name: name, group_name: grp }]);
+            e.target.reset();
+            
+            btn.innerText = "💾 Simpan Data"; btn.disabled = false;
+        }
+
+        async function deletePlayer(id) {
+            if (!isAdminAuthenticated) { checkPinAndSwitch('pemain'); return; }
+            if (confirm("Hapus pemain ini dari database?")) {
+                await supabaseClient.from('players').delete().eq('id', id);
+            }
+        }
+
+        async function addSchedule(e) {
+            e.preventDefault();
+            const kat = document.getElementById('schedKat').value;
+            const tipe = document.getElementById('schedTipe').value;
+
+            let t1Name = "", t2Name = "";
+            if (kat === 'Funmatch' && tipe === 'Ganda') {
+                t1Name = `${document.getElementById('schedFun1A').value} / ${document.getElementById('schedFun1B').value}`;
+                t2Name = `${document.getElementById('schedFun2A').value} / ${document.getElementById('schedFun2B').value}`;
+            } else {
+                t1Name = document.getElementById('schedTeam1').value;
+                t2Name = document.getElementById('schedTeam2').value;
+            }
+
+            if (!t1Name || !t2Name || t1Name === t2Name) { alert("Pilih Tim 1 & Tim 2 yang valid & berbeda!"); return; }
+
+            const labelKat = kat === 'Funmatch' ? '[FUNMATCH]' : (tipe === 'Single' ? document.getElementById('schedSubGroup').value : 'Ganda');
+            const time = document.getElementById('schedTime').value || 'Segera';
+
+            await supabaseClient.from('schedules').insert([{
+                tournament_id: activeTournament.id, time_slot: time, category: labelKat, team_a: t1Name, team_b: t2Name
+            }]);
+            e.target.reset();
+        }
+
+        async function deleteSchedule(id) {
+            if (confirm("Hapus jadwal ini?")) {
+                await supabaseClient.from('schedules').delete().eq('id', id);
+            }
+        }
+
+        async function saveMatchResult() {
+            if (match.teamTop.score === 0 && match.teamBottom.score === 0) { alert("Skor 0-0 tidak bisa disimpan."); return; }
+            const winner = match.teamTop.score > match.teamBottom.score ? match.teamTop.name : match.teamBottom.name;
+
+            await supabaseClient.from('match_history').insert([{
+                tournament_id: activeTournament.id,
+                category: match.category,
+                team_a: match.teamTop.name,
+                team_b: match.teamBottom.name,
+                score_a: match.teamTop.score,
+                score_b: match.teamBottom.score,
+                winner: winner
+            }]);
+            
+            alert("Hasil Laga tersimpan ke Database!");
+            switchTab('jadwal');
+        }
+
+        async function createNewTournament(e) {
+            e.preventDefault();
+            if (!isAdminAuthenticated) { checkPinAndSwitch('admin'); return; }
+
+            const name = document.getElementById('newTrnName').value;
+            // Tutup turnamen lama
+            await supabaseClient.from('tournaments').update({ status: 'completed' }).eq('status', 'active');
+            // Buat turnamen baru
+            await supabaseClient.from('tournaments').insert([{ name: name, status: 'active' }]);
+        }
+
+        // =====================================
+        // UI RENDERING & LOGIC
+        // =====================================
+        function renderPlayerList() {
+            const body = document.getElementById('playerTableBody');
+            if (customPlayers.length === 0) {
+                body.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">Belum ada data pemain di Supabase DB.</td></tr>`;
+                return;
+            }
+            body.innerHTML = customPlayers.map(p => `
+                <tr class="hover:bg-slate-50 border-b border-slate-50 last:border-0">
+                    <td class="py-2.5 font-bold text-slate-800">${p.name}</td>
+                    <td class="py-2.5 font-semibold text-slate-500">${p.group_name}</td>
+                    <td class="py-2.5 text-center"><button onclick="deletePlayer('${p.id}')" class="text-rose-500 font-bold hover:underline">✕</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderSchedules() {
+            const body = document.getElementById('schedTableBody');
+            if (schedules.length === 0) {
+                body.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-400">Antrean kosong.</td></tr>`;
+                return;
+            }
+            body.innerHTML = schedules.map(s => `
+                <tr class="hover:bg-slate-50 border-b border-slate-50 last:border-0">
+                    <td class="py-2.5 font-bold text-amber-500">${s.time_slot}</td>
+                    <td class="py-2.5"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-bold">${s.category}</span></td>
+                    <td class="py-2.5 font-semibold">${s.team_a} <span class="text-slate-400">vs</span> ${s.team_b}</td>
+                    <td class="py-2.5 text-center flex gap-1">
+                        <button onclick="playSchedule('${s.category}', '${s.team_a}', '${s.team_b}')" class="bg-tiketBlue text-white text-[10px] px-2.5 py-1 rounded-lg font-bold shadow">⚡ Play</button>
+                        <button onclick="deleteSchedule('${s.id}')" class="text-rose-500 hover:text-rose-700 px-1 font-bold">✕</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderHistory() {
+            const body = document.getElementById('historyTableBody');
+            if (historyList.length === 0) {
+                body.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada riwayat hasil.</td></tr>`;
+                return;
+            }
+            body.innerHTML = historyList.map((h, i) => `
+                <tr class="hover:bg-slate-50 border-b border-slate-50 last:border-0">
+                    <td class="py-2.5 font-bold text-slate-400">${i + 1}</td>
+                    <td class="py-2.5"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-bold">${h.category}</span></td>
+                    <td class="py-2.5 font-medium">${h.team_a} vs ${h.team_b}</td>
+                    <td class="py-2.5 text-center font-extrabold text-tiketBlue">${h.score_a} - ${h.score_b}</td>
+                    <td class="py-2.5 font-extrabold text-emerald-600">🏆 ${h.winner}</td>
+                </tr>
+            `).join('');
+        }
+
+        // PERHITUNGAN KLASEMEN DINAMIS
+        function renderKlasemen() {
+            let stats = {};
+
+            historyList.forEach(h => {
+                if(h.category.includes('FUNMATCH')) return;
+
+                [h.team_a, h.team_b].forEach(team => {
+                    if(!stats[team]) stats[team] = { name: team, cat: h.category, played: 0, win: 0, lose: 0, points: 0 };
+                });
+
+                stats[h.team_a].played++;
+                stats[h.team_b].played++;
+
+                if(h.winner === h.team_a) { stats[h.team_a].win++; stats[h.team_a].points++; stats[h.team_b].lose++; }
+                else if(h.winner === h.team_b) { stats[h.team_b].win++; stats[h.team_b].points++; stats[h.team_a].lose++; }
+            });
+
+            const drawTable = (targetCat, domId) => {
+                let sorted = Object.values(stats).filter(s => s.cat === targetCat).sort((a,b) => b.points - a.points || b.win - a.win);
+                if(sorted.length === 0) {
+                    document.getElementById(domId).innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada poin.</td></tr>`;
+                    return;
+                }
+                document.getElementById(domId).innerHTML = sorted.map((s, idx) => `
+                    <tr class="hover:bg-slate-50 border-b border-slate-50 last:border-0">
+                        <td class="py-2 text-center font-bold ${idx===0 ? 'text-amber-500':'text-slate-400'}">${idx+1}</td>
+                        <td class="py-2 ${idx===0 ? 'font-semibold':''}">${s.name}</td>
+                        <td class="py-2 text-center">${s.played}</td>
+                        <td class="py-2 text-center ${s.win > 0 ? 'text-emerald-600':''}">${s.win}</td>
+                        <td class="py-2 text-center font-bold ${idx===0 ? 'text-tiketBlue':''}">${s.points}</td>
+                    </tr>
+                `).join('');
+            };
+
+            drawTable('Ganda', 'tableKlasemenGanda');
+            drawTable('Single A', 'tableKlasemenSingleA');
+            drawTable('Single B', 'tableKlasemenSingleB');
+        }
+
+        // DROPDOWN HELPERS
+        function getPlayersByGroup(grp) { return customPlayers.filter(p => p.group_name === grp).map(p => p.name); }
+        function getAllPlayers() { return [...new Set(customPlayers.map(p => p.name))]; }
+
+        function renderWasitForm() {
+            const kat = document.getElementById('wasitKat').value;
+            const tipe = document.getElementById('wasitTipe').value;
+            
+            document.getElementById('wasitSubGroupWrapper').classList.toggle('hidden', !(kat === 'Turnamen' && tipe === 'Single'));
+            document.getElementById('wasitStandardTeams').classList.toggle('hidden', (kat === 'Funmatch' && tipe === 'Ganda'));
+            document.getElementById('wasitFunGanda').classList.toggle('hidden', !(kat === 'Funmatch' && tipe === 'Ganda'));
+
+            let optionsHtml = '';
+            if (kat === 'Turnamen') {
+                const subGrp = tipe === 'Single' ? document.getElementById('wasitSubGroup').value : 'Ganda';
+                const items = getPlayersByGroup(subGrp);
+                optionsHtml = items.length > 0 ? items.map(i => `<option value="${i}">${i}</option>`).join('') : '<option value="">(Kosong)</option>';
+            } else {
+                const allIndiv = getAllPlayers();
+                optionsHtml = allIndiv.length > 0 ? allIndiv.map(i => `<option value="${i}">${i}</option>`).join('') : '<option value="">(Kosong)</option>';
+            }
+
+            if(kat === 'Funmatch' && tipe === 'Ganda') {
+                ['wasitFun1A', 'wasitFun1B', 'wasitFun2A', 'wasitFun2B'].forEach(id => document.getElementById(id).innerHTML = optionsHtml);
+            } else {
+                document.getElementById('wasitTeam1').innerHTML = optionsHtml;
+                document.getElementById('wasitTeam2').innerHTML = optionsHtml;
+            }
+        }
+
+        function renderSchedForm() {
+            const kat = document.getElementById('schedKat').value;
+            const tipe = document.getElementById('schedTipe').value;
+            
+            document.getElementById('schedSubGroupWrapper').classList.toggle('hidden', !(kat === 'Turnamen' && tipe === 'Single'));
+            document.getElementById('schedStandardTeams').classList.toggle('hidden', (kat === 'Funmatch' && tipe === 'Ganda'));
+            document.getElementById('schedFunGanda').classList.toggle('hidden', !(kat === 'Funmatch' && tipe === 'Ganda'));
+
+            let optionsHtml = '';
+            if (kat === 'Turnamen') {
+                const subGrp = tipe === 'Single' ? document.getElementById('schedSubGroup').value : 'Ganda';
+                const items = getPlayersByGroup(subGrp);
+                optionsHtml = items.length > 0 ? items.map(i => `<option value="${i}">${i}</option>`).join('') : '<option value="">(Kosong)</option>';
+            } else {
+                const allIndiv = getAllPlayers();
+                optionsHtml = allIndiv.length > 0 ? allIndiv.map(i => `<option value="${i}">${i}</option>`).join('') : '<option value="">(Kosong)</option>';
+            }
+
+            if(kat === 'Funmatch' && tipe === 'Ganda') {
+                ['schedFun1A', 'schedFun1B', 'schedFun2A', 'schedFun2B'].forEach(id => document.getElementById(id).innerHTML = optionsHtml);
+            } else {
+                document.getElementById('schedTeam1').innerHTML = optionsHtml;
+                document.getElementById('schedTeam2').innerHTML = optionsHtml;
+            }
+        }
+
+        // WASIT PLAY ENGINE
+        function playSchedule(cat, tA, tB) {
+            checkPinAndSwitch('wasit');
+            const isSingle = !cat.includes("Ganda") && !cat.includes("FUNMATCH");
+            const p1List = tA.includes('/') ? tA.split('/') : (tA.includes('&') ? tA.split('&') : [tA, ""]);
+            const p2List = tB.includes('/') ? tB.split('/') : (tB.includes('&') ? tB.split('&') : [tB, ""]);
+
+            match = {
+                active: true, category: cat, system: 'rally30', isSingle: isSingle,
+                teamTop: { name: tA, players: p1List.map(s => s.trim()), score: 0 },
+                teamBottom: { name: tB, players: p2List.map(s => s.trim()), score: 0 },
+                servingSide: 'top', servePos: 'right', history: []
+            };
+
+            document.getElementById('sysBadge').innerText = 'Rally 30';
+            document.getElementById('dispTeamA').innerText = match.teamTop.name;
+            document.getElementById('dispTeamB').innerText = match.teamBottom.name;
+            document.getElementById('setup-panel').classList.add('hidden');
+            document.getElementById('match-panel').classList.remove('hidden');
+            updateCourtUI();
+            logUmpire(`⚡ Laga dimainkan: ${tA} vs ${tB}. Love all.`);
+        }
+
+        function startMatch() {
+            const kat = document.getElementById('wasitKat').value;
+            const tipe = document.getElementById('wasitTipe').value;
+            const sys = document.getElementById('wasitSys').value;
+
+            let t1Name = "", t2Name = "";
+            let p1List = [], p2List = [];
+
+            if (kat === 'Funmatch' && tipe === 'Ganda') {
+                const f1A = document.getElementById('wasitFun1A').value; const f1B = document.getElementById('wasitFun1B').value;
+                const f2A = document.getElementById('wasitFun2A').value; const f2B = document.getElementById('wasitFun2B').value;
+                t1Name = `${f1A} / ${f1B}`; t2Name = `${f2A} / ${f2B}`;
+                p1List = [f1A, f1B]; p2List = [f2A, f2B];
+            } else {
+                t1Name = document.getElementById('wasitTeam1').value; t2Name = document.getElementById('wasitTeam2').value;
+                p1List = t1Name.includes('/') ? t1Name.split('/') : (t1Name.includes('&') ? t1Name.split('&') : [t1Name, ""]);
+                p2List = t2Name.includes('/') ? t2Name.split('/') : (t2Name.includes('&') ? t2Name.split('&') : [t2Name, ""]);
+            }
+
+            if (!t1Name || !t2Name || t1Name === t2Name) { alert("Pilih Tim valid & berbeda!"); return; }
+            const labelKat = kat === 'Funmatch' ? '[FUNMATCH]' : (tipe === 'Single' ? document.getElementById('wasitSubGroup').value : 'Ganda');
+
+            match = {
+                active: true, category: labelKat, system: sys, isSingle: tipe === 'Single',
+                teamTop: { name: t1Name, players: p1List.map(s => s.trim()), score: 0 },
+                teamBottom: { name: t2Name, players: p2List.map(s => s.trim()), score: 0 },
+                servingSide: 'top', servePos: 'right', history: []
+            };
+
+            document.getElementById('sysBadge').innerText = sys === 'rally30' ? 'Rally 30' : 'Classic 15';
+            document.getElementById('dispTeamA').innerText = match.teamTop.name;
+            document.getElementById('dispTeamB').innerText = match.teamBottom.name;
+            document.getElementById('setup-panel').classList.add('hidden');
+            document.getElementById('match-panel').classList.remove('hidden');
+            updateCourtUI();
+            logUmpire(`Laga dimulai. Servis diawali oleh ${match.teamTop.players[0] || match.teamTop.name}. Love all.`);
+        }
+
+        function setManualServer(side, pos) {
+            match.servingSide = side; match.servePos = pos;
+            updateCourtUI();
+        }
+
+        function swapCourtSides() {
+            let temp = JSON.parse(JSON.stringify(match.teamTop));
+            match.teamTop = JSON.parse(JSON.stringify(match.teamBottom));
+            match.teamBottom = temp;
+            match.servingSide = match.servingSide === 'top' ? 'bottom' : 'top';
+            document.getElementById('dispTeamA').innerText = match.teamTop.name;
+            document.getElementById('dispTeamB').innerText = match.teamBottom.name;
+            updateCourtUI();
+            logUmpire("🔄 Tukar tempat lapangan.");
+        }
+
+        function pindahBolaManual() {
+            match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos })));
+            match.servingSide = match.servingSide === 'top' ? 'bottom' : 'top';
+            let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
+            match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+            updateCourtUI();
+        }
+
+        function addScore(sideWon) {
+            match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos })));
+            let isRally = match.system === 'rally30';
+
+            if (isRally) {
+                if (sideWon === 'top') {
+                    match.teamTop.score++;
+                    if (match.servingSide === 'top') { if (!match.isSingle) { let t = match.teamTop.players[0]; match.teamTop.players[0] = match.teamTop.players[1]; match.teamTop.players[1] = t; } } else { match.servingSide = 'top'; }
+                } else {
+                    match.teamBottom.score++;
+                    if (match.servingSide === 'bottom') { if (!match.isSingle) { let t = match.teamBottom.players[0]; match.teamBottom.players[0] = match.teamBottom.players[1]; match.teamBottom.players[1] = t; } } else { match.servingSide = 'bottom'; }
+                }
+            } else {
+                if (sideWon === match.servingSide) {
+                    if (sideWon === 'top') { match.teamTop.score++; if (!match.isSingle) { let t = match.teamTop.players[0]; match.teamTop.players[0] = match.teamTop.players[1]; match.teamTop.players[1] = t; } }
+                    else { match.teamBottom.score++; if (!match.isSingle) { let t = match.teamBottom.players[0]; match.teamBottom.players[0] = match.teamBottom.players[1]; match.teamBottom.players[1] = t; } }
+                } else { match.servingSide = sideWon; }
+            }
+
+            let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
+            match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+            updateCourtUI();
+            logUmpire(`Skor: ${match.teamTop.score} - ${match.teamBottom.score}`);
+        }
+
+        function undoScore() {
+            if (match.history.length > 0) {
+                let last = match.history.pop();
+                match.teamTop = last.tT; match.teamBottom = last.tB; match.servingSide = last.sS; match.servePos = last.sP;
+                updateCourtUI();
+            }
+        }
+
+        function updateCourtUI() {
+            document.getElementById('scoreA').innerText = match.teamTop.score;
+            document.getElementById('scoreB').innerText = match.teamBottom.score;
+            document.getElementById('serveIndA').className = match.servingSide === 'top' ? "w-3 h-3 rounded-full bg-teal-400 shadow-[0_0_10px_rgba(45,212,191,0.9)]" : "hidden";
+            document.getElementById('serveIndB').className = match.servingSide === 'bottom' ? "w-3 h-3 rounded-full bg-teal-400 shadow-[0_0_10px_rgba(45,212,191,0.9)]" : "hidden";
+
+            if (match.isSingle) {
+                const isTopEven = match.teamTop.score % 2 === 0;
+                const isBottomEven = match.teamBottom.score % 2 === 0;
+                document.getElementById('posTopRight').innerText = isTopEven ? (match.teamTop.players[0] || '-') : '';
+                document.getElementById('posTopLeft').innerText = !isTopEven ? (match.teamTop.players[0] || '-') : '';
+                document.getElementById('posBottomRight').innerText = isBottomEven ? (match.teamBottom.players[0] || '-') : '';
+                document.getElementById('posBottomLeft').innerText = !isBottomEven ? (match.teamBottom.players[0] || '-') : '';
+            } else {
+                document.getElementById('posTopRight').innerText = match.teamTop.players[0] || '-';
+                document.getElementById('posTopLeft').innerText = match.teamTop.players[1] || '';
+                document.getElementById('posBottomRight').innerText = match.teamBottom.players[0] || '-';
+                document.getElementById('posBottomLeft').innerText = match.teamBottom.players[1] || '';
+            }
+
+            ['dotTopLeft', 'dotTopRight', 'dotBottomLeft', 'dotBottomRight'].forEach(d => document.getElementById(d).classList.add('hidden'));
+            if (match.servingSide === 'top') { document.getElementById(match.servePos === 'right' ? 'dotTopRight' : 'dotTopLeft').classList.remove('hidden'); } 
+            else { document.getElementById(match.servePos === 'right' ? 'dotBottomRight' : 'dotBottomLeft').classList.remove('hidden'); }
+        }
+
+        // TABS & AUTH
+        function checkPinAndSwitch(tab) {
+            if (isAdminAuthenticated) { switchTab(tab); } 
+            else { pendingTab = tab; document.getElementById('pinModal').classList.remove('hidden'); document.getElementById('pinInput').focus(); }
+        }
+        function submitPin() {
+            if (document.getElementById('pinInput').value === '1234') {
+                isAdminAuthenticated = true;
+                document.getElementById('adminBadge').innerHTML = "<span>🔓</span> Admin";
+                document.getElementById('adminBadge').className = "bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-full border border-emerald-200 flex items-center gap-1";
+                closePinModal();
+                if (pendingTab) switchTab(pendingTab);
+            } else { alert("Kode Akses Salah!"); document.getElementById('pinInput').value = ''; }
+        }
+        function closePinModal() { document.getElementById('pinModal').classList.add('hidden'); document.getElementById('pinInput').value = ''; pendingTab = null; }
+        function switchTab(tab) {
+            ['wasit', 'jadwal', 'klasemen', 'pemain', 'admin'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).className = 'tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
+            });
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).className = 'tab-active py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
+        }
+        function toggleCourtOrientation() { document.getElementById('view-wasit').classList.toggle('mode-landscape'); document.getElementById('view-wasit').classList.toggle('auto-landscape'); }
+
+    </script>
+</body>
+</html>
