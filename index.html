@@ -1680,12 +1680,15 @@
             }
 
             // Normal score speaking logic
+            const scoreTopText = match.teamTop.score === 0 ? "kosong" : match.teamTop.score;
+            const scoreBottomText = match.teamBottom.score === 0 ? "kosong" : match.teamBottom.score;
+
             if (match.teamTop.score === 0 && match.teamBottom.score === 0) {
-                speakScore("Kosong sama.");
+                speakScore(`${match.teamTop.name} kosong, ${match.teamBottom.name} kosong.`);
             } else if (match.teamTop.score === match.teamBottom.score) {
-                speakScore(`${match.teamTop.score} sama.`);
+                speakScore(`${match.teamTop.name} ${scoreTopText}, ${match.teamBottom.name} ${scoreBottomText}. Sama.`);
             } else {
-                speakScore(`${match.teamTop.score} - ${match.teamBottom.score}.`);
+                speakScore(`${match.teamTop.name} ${scoreTopText}, ${match.teamBottom.name} ${scoreBottomText}.`);
             }
         }
 
