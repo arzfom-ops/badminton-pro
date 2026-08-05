@@ -45,6 +45,28 @@
             .auto-landscape .net-line { width: 0.5rem; height: 100%; margin: 0 0.25rem; flex-direction: column; }
             .auto-landscape .net-line-inner { width: 2px; height: 100%; border-left-width: 2px; border-top-width: 0; }
         }
+
+        /* FULLSCREEN SCORING CUSTOM RULES */
+        #fullscreen-scoreboard-view .court-container {
+            height: 140px !important;
+            flex-direction: row !important;
+        }
+        #fullscreen-scoreboard-view .court-side {
+            flex-direction: column !important;
+            flex: 1 !important;
+        }
+        #fullscreen-scoreboard-view .net-line {
+            width: 0.5rem !important;
+            height: 100% !important;
+            margin: 0 0.25rem !important;
+            flex-direction: column !important;
+        }
+        #fullscreen-scoreboard-view .net-line-inner {
+            width: 2px !important;
+            height: 100% !important;
+            border-left-width: 2px !important;
+            border-top-width: 0 !important;
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-tiketDark min-h-screen">
@@ -395,94 +417,171 @@
             </div>
 
             <!-- Scoreboard -->
-            <div id="match-panel" class="hidden space-y-3">
-                <div class="flex flex-wrap justify-between items-center bg-white p-2.5 rounded-xl border border-slate-200 text-xs font-bold gap-2">
-                    <span class="text-slate-500">Klik pemain untuk atur servis</span>
-                    <div class="flex gap-2">
-                        <button id="voiceToggleBtn" onclick="toggleVoiceAnnouncer()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition">
-                            🔇 Suara Wasit: OFF
-                        </button>
-                        <button onclick="toggleCourtOrientation()" class="bg-slate-100 hover:bg-slate-200 text-tiketBlue px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1">
-                            🔄 Putar Lapangan
-                        </button>
-                    </div>
-                </div>
-
-                <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-xl border border-slate-800">
-                    <div class="flex justify-between items-center font-bold mb-2">
-                        <div class="flex items-center gap-2">
-                            <span id="serveIndA" class="w-3 h-3 rounded-full bg-teal-400 hidden shadow-[0_0_10px_rgba(45,212,191,0.9)]"></span>
-                            <span id="dispTeamA" class="text-slate-100 text-sm">Tim 1</span>
-                        </div>
-                        <span id="scoreA" class="text-3xl font-black text-teal-400">0</span>
-                    </div>
-                    <div class="w-full h-[1px] bg-slate-800 my-1"></div>
-                    <div class="flex justify-between items-center font-bold mt-2">
-                        <div class="flex items-center gap-2">
-                            <span id="serveIndB" class="w-3 h-3 rounded-full bg-teal-400 hidden shadow-[0_0_10px_rgba(45,212,191,0.9)]"></span>
-                            <span id="dispTeamB" class="text-slate-100 text-sm">Tim 2</span>
-                        </div>
-                        <span id="scoreB" class="text-3xl font-black text-blue-400">0</span>
-                    </div>
-                </div>
-
-                <div class="bg-teal-50 text-teal-900 text-xs font-bold px-3.5 py-2.5 rounded-xl border border-teal-200 flex justify-between items-center shadow-sm">
-                    <span id="umpireLog">Love all. Play.</span>
-                    <span id="sysBadge" class="bg-teal-700 text-white px-2 py-0.5 rounded text-[10px] uppercase">Rally 30</span>
-                </div>
-
-                <button onclick="addScore('top')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3.5 rounded-xl shadow border border-slate-700 text-base active:scale-95 transition">
-                    +1 Poin (Tim 1)
-                </button>
-
-                <!-- Lapangan BWF -->
-                <div id="courtWrapper" class="relative w-full court-bg rounded-2xl border-4 court-line shadow-inner p-1.5 overflow-hidden">
-                    <div class="court-container">
-                        <div class="court-side">
-                            <div onclick="setManualServer('top', 'left')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
-                                <span id="dotTopLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
-                                <span id="posTopLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
-                            </div>
-                            <div onclick="setManualServer('top', 'right')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
-                                <span id="dotTopRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
-                                <span id="posTopRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
-                            </div>
-                        </div>
-
-                        <div class="net-line bg-white/40 my-0.5 relative flex items-center justify-center">
-                            <div class="net-line-inner bg-white border-dashed border-white/80 absolute"></div>
-                            <button onclick="swapCourtSides()" class="absolute z-10 bg-slate-900 text-white p-2 rounded-xl shadow-lg border border-slate-700 active:scale-90 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+            <div id="match-panel" class="hidden">
+                <!-- 1. VIEW NORMAL (INLINE) -->
+                <div id="normal-scoreboard-view" class="space-y-3 block">
+                    <div class="flex flex-wrap justify-between items-center bg-white p-2.5 rounded-xl border border-slate-200 text-xs font-bold gap-2">
+                        <span class="text-slate-500">Klik pemain untuk atur servis</span>
+                        <div class="flex gap-2.5">
+                            <button id="voiceToggleBtn" onclick="toggleVoiceAnnouncer()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition">
+                                🔇 Suara Wasit: OFF
+                            </button>
+                            <button onclick="toggleCourtOrientation()" class="bg-slate-100 hover:bg-slate-200 text-tiketBlue px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1">
+                                🔄 Putar Lapangan
+                            </button>
+                            <button onclick="enterFullscreenMode()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 font-bold shadow-md transition">
+                                🚀 Layar Penuh
                             </button>
                         </div>
+                    </div>
 
-                        <div class="court-side">
-                            <div onclick="setManualServer('bottom', 'left')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
-                                <span id="dotBottomLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
-                                <span id="posBottomLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                    <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-xl border border-slate-800">
+                        <div class="flex justify-between items-center font-bold mb-2">
+                            <div class="flex items-center gap-2">
+                                <span id="serveIndA" class="w-3 h-3 rounded-full bg-teal-400 hidden shadow-[0_0_10px_rgba(45,212,191,0.9)]"></span>
+                                <span id="dispTeamA" class="text-slate-100 text-sm">Tim 1</span>
                             </div>
-                            <div onclick="setManualServer('bottom', 'right')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
-                                <span id="dotBottomRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
-                                <span id="posBottomRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                            <span id="scoreA" class="text-3xl font-black text-teal-400">0</span>
+                        </div>
+                        <div class="w-full h-[1px] bg-slate-800 my-1"></div>
+                        <div class="flex justify-between items-center font-bold mt-2">
+                            <div class="flex items-center gap-2">
+                                <span id="serveIndB" class="w-3 h-3 rounded-full bg-teal-400 hidden shadow-[0_0_10px_rgba(45,212,191,0.9)]"></span>
+                                <span id="dispTeamB" class="text-slate-100 text-sm">Tim 2</span>
+                            </div>
+                            <span id="scoreB" class="text-3xl font-black text-blue-400">0</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-teal-50 text-teal-900 text-xs font-bold px-3.5 py-2.5 rounded-xl border border-teal-200 flex justify-between items-center shadow-sm">
+                        <span id="umpireLog">Love all. Play.</span>
+                        <span id="sysBadge" class="bg-teal-700 text-white px-2 py-0.5 rounded text-[10px] uppercase">Rally 30</span>
+                    </div>
+
+                    <button onclick="addScore('top')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3.5 rounded-xl shadow border border-slate-700 text-base active:scale-95 transition">
+                        +1 Poin (Tim 1)
+                    </button>
+
+                    <!-- Normal Court Placeholder -->
+                    <div id="normal-court-placeholder">
+                        <!-- Lapangan BWF -->
+                        <div id="courtWrapper" class="relative w-full court-bg rounded-2xl border-4 court-line shadow-inner p-1.5 overflow-hidden">
+                            <div class="court-container">
+                                <div class="court-side">
+                                    <div onclick="setManualServer('top', 'left')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                        <span id="dotTopLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
+                                        <span id="posTopLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                                    </div>
+                                    <div onclick="setManualServer('top', 'right')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                        <span id="dotTopRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
+                                        <span id="posTopRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                                    </div>
+                                </div>
+
+                                <div class="net-line bg-white/40 my-0.5 relative flex items-center justify-center">
+                                    <div class="net-line-inner bg-white border-dashed border-white/80 absolute"></div>
+                                    <button onclick="swapCourtSides()" class="absolute z-10 bg-slate-900 text-white p-2 rounded-xl shadow-lg border border-slate-700 active:scale-90 transition">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                                    </button>
+                                </div>
+
+                                <div class="court-side">
+                                    <div onclick="setManualServer('bottom', 'left')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                        <span id="dotBottomLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
+                                        <span id="posBottomLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                                    </div>
+                                    <div onclick="setManualServer('bottom', 'right')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                        <span id="dotBottomRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
+                                        <span id="posBottomRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
+
+                    <button onclick="addScore('bottom')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3.5 rounded-xl shadow border border-slate-700 text-base active:scale-95 transition">
+                        +1 Poin (Tim 2)
+                    </button>
+
+                    <div class="grid grid-cols-4 gap-2 pt-1">
+                        <button onclick="pindahBolaManual()" class="col-span-2 bg-white text-tiketBlue border border-tiketBlue font-bold py-2.5 rounded-xl text-xs active:bg-blue-50">
+                            🔄 Pindah Bola
+                        </button>
+                        <button onclick="undoScore()" class="bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs active:bg-slate-300">
+                            ↩️ Undo
+                        </button>
+                        <button onclick="saveMatchResult()" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs shadow active:bg-emerald-700">
+                            💾 Simpan
+                        </button>
+                    </div>
                 </div>
 
-                <button onclick="addScore('bottom')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3.5 rounded-xl shadow border border-slate-700 text-base active:scale-95 transition">
-                    +1 Poin (Tim 2)
-                </button>
+                <!-- 2. VIEW FULLSCREEN (OVERLAY MODE UMPIRE) -->
+                <div id="fullscreen-scoreboard-view" class="hidden">
+                    <!-- Top Navigation Bar -->
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2 w-full">
+                        <div class="flex items-center gap-3">
+                            <span class="text-amber-500 font-extrabold text-[13px] tracking-widest uppercase">MODE UMPIRE Wasit</span>
+                            <span id="sysBadge-fs" class="bg-blue-700 text-white px-2 py-0.5 rounded text-[10px] uppercase font-bold">Rally 30</span>
+                            <span id="umpireLog-fs" class="text-teal-400 text-xs font-semibold truncate max-w-xs sm:max-w-md">Love all. Play.</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="voiceToggleBtn-fs" onclick="toggleVoiceAnnouncer()" class="bg-slate-800 text-slate-300 text-xs font-bold px-2.5 py-1 rounded border border-slate-700">
+                                🔇 Suara: OFF
+                            </button>
+                            <button onclick="exitFullscreenMode()" class="bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-bold flex items-center gap-1 transition">
+                                Keluar ✖️
+                            </button>
+                        </div>
+                    </div>
 
-                <div class="grid grid-cols-4 gap-2 pt-1">
-                    <button onclick="pindahBolaManual()" class="col-span-2 bg-white text-tiketBlue border border-tiketBlue font-bold py-2.5 rounded-xl text-xs active:bg-blue-50">
-                        🔄 Pindah Bola
-                    </button>
-                    <button onclick="undoScore()" class="bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs active:bg-slate-300">
-                        ↩️ Undo
-                    </button>
-                    <button onclick="saveMatchResult()" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs shadow active:bg-emerald-700">
-                        💾 Simpan
-                    </button>
+                    <!-- Middle Area: Giant Scores & Court -->
+                    <div class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4 items-center justify-center my-auto min-h-0 w-full">
+                        <!-- Left: Team 1 Giant Score card -->
+                        <div onclick="addScore('top')" class="bg-slate-800/80 hover:bg-slate-800/100 border border-slate-700 rounded-2xl p-2 sm:p-4 text-center cursor-pointer transition select-none flex flex-col justify-center h-full max-h-48 md:max-h-none shadow-lg">
+                            <div class="flex items-center justify-center gap-2 mb-1">
+                                <span id="serveIndA-fs" class="w-3.5 h-3.5 rounded-full bg-teal-400 hidden shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse"></span>
+                                <span id="dispTeamA-fs" class="text-slate-300 font-extrabold text-sm sm:text-base truncate max-w-[200px]">Tim 1</span>
+                            </div>
+                            <div id="scoreA-fs" class="text-6xl sm:text-7xl md:text-8xl font-black text-teal-400 leading-none">0</div>
+                            <span class="text-[10px] text-slate-500 font-bold mt-1">TAP UNTUK +1 POIN</span>
+                        </div>
+
+                        <!-- Center: BWF Court -->
+                        <div class="flex justify-center items-center h-full min-h-0 max-h-40 md:max-h-none">
+                            <div id="fs-court-placeholder" class="w-full">
+                                <!-- Lapangan BWF will be appended here dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Right: Team 2 Giant Score card -->
+                        <div onclick="addScore('bottom')" class="bg-slate-800/80 hover:bg-slate-800/100 border border-slate-700 rounded-2xl p-2 sm:p-4 text-center cursor-pointer transition select-none flex flex-col justify-center h-full max-h-48 md:max-h-none shadow-lg">
+                            <div class="flex items-center justify-center gap-2 mb-1">
+                                <span id="serveIndB-fs" class="w-3.5 h-3.5 rounded-full bg-teal-400 hidden shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse"></span>
+                                <span id="dispTeamB-fs" class="text-slate-300 font-extrabold text-sm sm:text-base truncate max-w-[200px]">Tim 2</span>
+                            </div>
+                            <div id="scoreB-fs" class="text-6xl sm:text-7xl md:text-8xl font-black text-blue-400 leading-none">0</div>
+                            <span class="text-[10px] text-slate-500 font-bold mt-1">TAP UNTUK +1 POIN</span>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Controls: Giant Buttons -->
+                    <div class="grid grid-cols-4 gap-2.5 pt-2 border-t border-slate-800 w-full mt-2">
+                        <button onclick="addScore('top')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-xl text-xs active:scale-95 transition shadow shadow-emerald-950/50 flex flex-col items-center justify-center leading-tight sm:py-3.5 sm:text-sm">
+                            <span>+1 POIN</span>
+                            <span class="text-[9px] font-medium opacity-80 sm:text-[10px]">Tim 1</span>
+                        </button>
+                        <button onclick="pindahBolaManual()" class="bg-slate-800 hover:bg-slate-700 text-teal-400 border border-slate-700 font-extrabold py-3 rounded-xl text-xs active:bg-slate-700/80 transition flex items-center justify-center gap-1">
+                            🔄 Pindah Bola
+                        </button>
+                        <button onclick="undoScore()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-extrabold py-3 rounded-xl text-xs active:bg-slate-700/80 transition flex items-center justify-center gap-1">
+                            ↩️ Undo
+                        </button>
+                        <button onclick="addScore('bottom')" class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-3 rounded-xl text-xs active:scale-95 transition shadow shadow-blue-950/50 flex flex-col items-center justify-center leading-tight sm:py-3.5 sm:text-sm">
+                            <span>+1 POIN</span>
+                            <span class="text-[9px] font-medium opacity-80 sm:text-[10px]">Tim 2</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -946,6 +1045,7 @@
             }]);
             
             speakScore(`Pertandingan selesai. Dimenangkan oleh ${winner}.`);
+            exitFullscreenMode();
             alert("Hasil Laga tersimpan ke Database!");
             switchTab('jadwal');
         }
@@ -1611,13 +1711,17 @@
             };
 
             document.getElementById('sysBadge').innerText = 'Rally 30';
+            document.getElementById('sysBadge-fs').innerText = 'Rally 30';
             document.getElementById('dispTeamA').innerText = match.teamTop.name;
             document.getElementById('dispTeamB').innerText = match.teamBottom.name;
+            document.getElementById('dispTeamA-fs').innerText = match.teamTop.name;
+            document.getElementById('dispTeamB-fs').innerText = match.teamBottom.name;
             document.getElementById('setup-panel').classList.add('hidden');
             document.getElementById('match-panel').classList.remove('hidden');
             updateCourtUI();
             logUmpire(`⚡ Laga dimainkan: ${tA} vs ${tB}. Love all.`);
             speakScore(`Pertandingan dimulai. ${tA} melawan ${tB}. ` + getServingFirstAnnouncement());
+            enterFullscreenMode();
         }
 
         function startMatch() {
@@ -1649,14 +1753,19 @@
                 servingSide: 'top', servePos: 'right', history: []
             };
 
-            document.getElementById('sysBadge').innerText = sys === 'rally30' ? 'Rally 30' : 'Classic 15';
+            const sysText = sys === 'rally30' ? 'Rally 30' : 'Classic 15';
+            document.getElementById('sysBadge').innerText = sysText;
+            document.getElementById('sysBadge-fs').innerText = sysText;
             document.getElementById('dispTeamA').innerText = match.teamTop.name;
             document.getElementById('dispTeamB').innerText = match.teamBottom.name;
+            document.getElementById('dispTeamA-fs').innerText = match.teamTop.name;
+            document.getElementById('dispTeamB-fs').innerText = match.teamBottom.name;
             document.getElementById('setup-panel').classList.add('hidden');
             document.getElementById('match-panel').classList.remove('hidden');
             updateCourtUI();
             logUmpire(`Laga dimulai. Servis diawali oleh ${match.teamTop.players[0] || match.teamTop.name}. Love all.`);
             speakScore(`Pertandingan dimulai. ${t1Name} melawan ${t2Name}. ` + getServingFirstAnnouncement());
+            enterFullscreenMode();
         }
 
         function setManualServer(side, pos) {
@@ -1671,6 +1780,8 @@
             match.servingSide = match.servingSide === 'top' ? 'bottom' : 'top';
             document.getElementById('dispTeamA').innerText = match.teamTop.name;
             document.getElementById('dispTeamB').innerText = match.teamBottom.name;
+            document.getElementById('dispTeamA-fs').innerText = match.teamTop.name;
+            document.getElementById('dispTeamB-fs').innerText = match.teamBottom.name;
             updateCourtUI();
             logUmpire("🔄 Tukar tempat lapangan.");
         }
@@ -1751,13 +1862,24 @@
             if (logEl) {
                 logEl.innerText = text;
             }
+            const logElFs = document.getElementById('umpireLog-fs');
+            if (logElFs) {
+                logElFs.innerText = text;
+            }
         }
 
         function updateCourtUI() {
+            // Normal Scoreboard
             document.getElementById('scoreA').innerText = match.teamTop.score;
             document.getElementById('scoreB').innerText = match.teamBottom.score;
             document.getElementById('serveIndA').className = match.servingSide === 'top' ? "w-3 h-3 rounded-full bg-teal-400 shadow-[0_0_10px_rgba(45,212,191,0.9)]" : "hidden";
             document.getElementById('serveIndB').className = match.servingSide === 'bottom' ? "w-3 h-3 rounded-full bg-teal-400 shadow-[0_0_10px_rgba(45,212,191,0.9)]" : "hidden";
+
+            // Fullscreen Scoreboard
+            document.getElementById('scoreA-fs').innerText = match.teamTop.score;
+            document.getElementById('scoreB-fs').innerText = match.teamBottom.score;
+            document.getElementById('serveIndA-fs').className = match.servingSide === 'top' ? "w-3.5 h-3.5 rounded-full bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse" : "hidden";
+            document.getElementById('serveIndB-fs').className = match.servingSide === 'bottom' ? "w-3.5 h-3.5 rounded-full bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse" : "hidden";
 
             if (match.isSingle) {
                 const isTopEven = match.teamTop.score % 2 === 0;
@@ -1851,19 +1973,135 @@
         function toggleVoiceAnnouncer() {
             isVoiceEnabled = !isVoiceEnabled;
             const btn = document.getElementById('voiceToggleBtn');
-            if (btn) {
-                if (isVoiceEnabled) {
+            const btnFs = document.getElementById('voiceToggleBtn-fs');
+
+            if (isVoiceEnabled) {
+                if (btn) {
                     btn.className = "bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg border border-blue-600 flex items-center gap-1.5 transition shadow-sm animate-pulse";
                     btn.innerHTML = "🔊 Suara Wasit: ON";
-                    // Briefly enable voice just to say it is activated
-                    speakScore("Suara wasit diaktifkan");
-                } else {
+                }
+                if (btnFs) {
+                    btnFs.className = "bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded border border-blue-600 flex items-center gap-1.5 transition shadow-sm animate-pulse";
+                    btnFs.innerHTML = "🔊 Suara: ON";
+                }
+                // Briefly enable voice just to say it is activated
+                speakScore("Suara wasit diaktifkan");
+            } else {
+                if (btn) {
                     btn.className = "bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition";
                     btn.innerHTML = "🔇 Suara Wasit: OFF";
-                    if (window.speechSynthesis) {
-                        window.speechSynthesis.cancel();
-                    }
                 }
+                if (btnFs) {
+                    btnFs.className = "bg-slate-800 text-slate-300 text-xs font-bold px-2.5 py-1 rounded border border-slate-700";
+                    btnFs.innerHTML = "🔇 Suara: OFF";
+                }
+                if (window.speechSynthesis) {
+                    window.speechSynthesis.cancel();
+                }
+            }
+        }
+
+        // FULLSCREEN & LANDSCAPE ORIENTATION API (UMPIRE MODE)
+        function enterFullscreenMode() {
+            const container = document.getElementById('match-panel');
+            const normalView = document.getElementById('normal-scoreboard-view');
+            const fsView = document.getElementById('fullscreen-scoreboard-view');
+            const court = document.getElementById('courtWrapper');
+            const fsCourtPlaceholder = document.getElementById('fs-court-placeholder');
+
+            if (!container || !normalView || !fsView || !court || !fsCourtPlaceholder) return;
+
+            // Move court wrapper to fullscreen placeholder
+            fsCourtPlaceholder.appendChild(court);
+
+            // Hide normal view, show fullscreen view
+            normalView.classList.add('hidden');
+            normalView.classList.remove('block');
+            fsView.classList.remove('hidden');
+            fsView.className = "fixed inset-0 z-[100] bg-slate-900 w-full h-screen flex flex-col justify-between p-2 sm:p-4 overflow-hidden text-white";
+
+            // Trigger full screen request
+            try {
+                const docEl = document.documentElement;
+                if (docEl.requestFullscreen) {
+                    docEl.requestFullscreen();
+                } else if (docEl.webkitRequestFullscreen) { /* Safari */
+                    docEl.webkitRequestFullscreen();
+                } else if (docEl.msRequestFullscreen) { /* IE11 */
+                    docEl.msRequestFullscreen();
+                }
+            } catch (err) {
+                console.warn("Fullscreen API not fully supported or blocked:", err);
+            }
+
+            // Attempt to lock screen orientation to landscape
+            try {
+                if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
+                    window.screen.orientation.lock('landscape').catch(err => {
+                        console.warn("Orientation lock rejected:", err);
+                    });
+                }
+            } catch (err) {
+                console.warn("Orientation lock API not supported:", err);
+            }
+
+            updateCourtUI();
+        }
+
+        function exitFullscreenMode() {
+            try {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) { /* Safari */
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) { /* IE11 */
+                    document.msExitFullscreen();
+                }
+            } catch (err) {
+                console.warn("Exit Fullscreen error:", err);
+            }
+            handleFullscreenExitUI();
+        }
+
+        function handleFullscreenExitUI() {
+            const normalView = document.getElementById('normal-scoreboard-view');
+            const fsView = document.getElementById('fullscreen-scoreboard-view');
+            const court = document.getElementById('courtWrapper');
+            const normalCourtPlaceholder = document.getElementById('normal-court-placeholder');
+
+            if (!normalView || !fsView || !court || !normalCourtPlaceholder) return;
+
+            // Move court wrapper back to normal placeholder
+            normalCourtPlaceholder.appendChild(court);
+
+            // Restore normal/fullscreen visibility
+            fsView.classList.add('hidden');
+            fsView.className = "hidden";
+            normalView.classList.remove('hidden');
+            normalView.classList.add('block');
+
+            // Unlock screen orientation
+            try {
+                if (window.screen && window.screen.orientation && window.screen.orientation.unlock) {
+                    window.screen.orientation.unlock();
+                }
+            } catch (err) {
+                console.warn("Orientation unlock API error:", err);
+            }
+
+            updateCourtUI();
+        }
+
+        // Listen for standard & prefixed fullscreenchange events
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+        document.addEventListener('mozfullscreenchange', onFullscreenChange);
+        document.addEventListener('MSFullscreenChange', onFullscreenChange);
+
+        function onFullscreenChange() {
+            const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+            if (!isFullscreen) {
+                handleFullscreenExitUI();
             }
         }
 
