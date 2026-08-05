@@ -1573,7 +1573,7 @@
             document.getElementById('match-panel').classList.remove('hidden');
             updateCourtUI();
             logUmpire(`⚡ Laga dimainkan: ${tA} vs ${tB}. Love all.`);
-            speakScore(`Pertandingan dimulai. ${tA} melawan ${tB}. Kosong sama.`);
+            speakScore(`Pertandingan dimulai. ${tA} melawan ${tB}. ` + getServingFirstAnnouncement());
         }
 
         function startMatch() {
@@ -1612,7 +1612,7 @@
             document.getElementById('match-panel').classList.remove('hidden');
             updateCourtUI();
             logUmpire(`Laga dimulai. Servis diawali oleh ${match.teamTop.players[0] || match.teamTop.name}. Love all.`);
-            speakScore(`Pertandingan dimulai. ${t1Name} melawan ${t2Name}. Kosong sama.`);
+            speakScore(`Pertandingan dimulai. ${t1Name} melawan ${t2Name}. ` + getServingFirstAnnouncement());
         }
 
         function setManualServer(side, pos) {
@@ -1631,6 +1631,17 @@
             logUmpire("🔄 Tukar tempat lapangan.");
         }
 
+        function getServingFirstAnnouncement() {
+            const scoreTop = match.teamTop.score === 0 ? "kosong" : match.teamTop.score;
+            const scoreBottom = match.teamBottom.score === 0 ? "kosong" : match.teamBottom.score;
+
+            if (match.servingSide === 'top') {
+                return `${match.teamTop.name} ${scoreTop}, ${match.teamBottom.name} ${scoreBottom}`;
+            } else {
+                return `${match.teamBottom.name} ${scoreBottom}, ${match.teamTop.name} ${scoreTop}`;
+            }
+        }
+
         function pindahBolaManual() {
             match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos })));
             match.servingSide = match.servingSide === 'top' ? 'bottom' : 'top';
@@ -1638,7 +1649,7 @@
             match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
             updateCourtUI();
             logUmpire("🔄 Pindah bola.");
-            speakScore("Pindah bola.");
+            speakScore("Pindah bola. " + getServingFirstAnnouncement());
         }
 
         function addScore(sideWon) {
@@ -1679,14 +1690,8 @@
                 }
             }
 
-            // Normal score speaking logic
-            if (match.teamTop.score === 0 && match.teamBottom.score === 0) {
-                speakScore("Kosong sama.");
-            } else if (match.teamTop.score === match.teamBottom.score) {
-                speakScore(`${match.teamTop.score} sama.`);
-            } else {
-                speakScore(`${match.teamTop.score} - ${match.teamBottom.score}.`);
-            }
+            // Normal score speaking logic (starts from serving team and score)
+            speakScore(getServingFirstAnnouncement());
         }
 
         function undoScore() {
@@ -1739,8 +1744,9 @@
                 isAdminAuthenticated = true;
                 document.getElementById('adminBadge').innerHTML = "<span>🔓</span> Admin";
                 document.getElementById('adminBadge').className = "bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-full border border-emerald-200 flex items-center gap-1";
+                const targetTab = pendingTab;
                 closePinModal();
-                if (pendingTab) switchTab(pendingTab);
+                if (targetTab) switchTab(targetTab);
             } else { alert("Kode Akses Salah!"); document.getElementById('pinInput').value = ''; }
         }
         function closePinModal() { document.getElementById('pinModal').classList.add('hidden'); document.getElementById('pinInput').value = ''; pendingTab = null; }
@@ -1765,6 +1771,25 @@
                 const cleanText = text.replace(/[⚡🔄📋🏆]/g, '').trim();
                 const utterance = new SpeechSynthesisUtterance(cleanText);
                 utterance.lang = 'id-ID';
+
+                // Get available voices and look for a male Indonesian voice
+                const voices = window.speechSynthesis.getVoices();
+                const idVoices = voices.filter(v => v.lang.startsWith('id') || v.lang.includes('ID'));
+                if (idVoices.length > 0) {
+                    const maleVoice = idVoices.find(v =>
+                        v.name.toLowerCase().includes('male') ||
+                        v.name.toLowerCase().includes('laki') ||
+                        v.name.toLowerCase().includes('ardi') ||
+                        v.name.toLowerCase().includes('wira') ||
+                        v.name.toLowerCase().includes('guntur') ||
+                        v.name.toLowerCase().includes('budi') ||
+                        v.name.toLowerCase().includes('dani')
+                    );
+                    utterance.voice = maleVoice || idVoices[0];
+                }
+
+                // Set pitch slightly lower (0.85) to sound deeper and masculine (male)
+                utterance.pitch = 0.85;
                 utterance.rate = 0.9;
                 window.speechSynthesis.speak(utterance);
             }, 50);
