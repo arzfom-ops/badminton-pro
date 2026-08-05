@@ -190,6 +190,9 @@
             <button onclick="checkPinAndSwitch('admin')" id="tab-admin" class="tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
                 <span>⚙️</span> Admin
             </button>
+            <button onclick="checkPinAndSwitch('settings')" id="tab-settings" class="tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
+                <span>⚙️</span> Pengaturan Scoring
+            </button>
         </div>
     </div>
 
@@ -524,9 +527,15 @@
                         <span id="sysBadge" class="bg-teal-700 text-white px-2 py-0.5 rounded text-[10px] uppercase">Rally 30</span>
                     </div>
 
-                    <button onclick="addScore('top')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3.5 rounded-xl shadow border border-slate-700 text-base active:scale-95 transition">
-                        +1 Poin (Tim 1)
-                    </button>
+                    <!-- Umpire Buttons Dinamis (Pendekatan A) -->
+                    <div class="grid grid-cols-2 gap-3" id="umpire-buttons-container">
+                        <button onclick="addScore('top')" id="umpireBtnTop" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3.5 rounded-xl shadow-md border border-emerald-700 text-sm active:scale-95 transition">
+                            [ 🟢 Menang Reli ]
+                        </button>
+                        <button onclick="addScore('bottom')" id="umpireBtnBottom" class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-3.5 rounded-xl shadow-md border border-blue-700 text-sm active:scale-95 transition">
+                            [ 🔵 Menang Reli ]
+                        </button>
+                    </div>
 
                     <!-- Normal Court Placeholder -->
                     <div id="normal-court-placeholder">
@@ -564,10 +573,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <button onclick="addScore('bottom')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3.5 rounded-xl shadow border border-slate-700 text-base active:scale-95 transition">
-                        +1 Poin (Tim 2)
-                    </button>
 
                     <div class="grid grid-cols-4 gap-2 pt-1">
                         <button onclick="pindahBolaManual()" class="col-span-2 bg-white text-tiketBlue border border-tiketBlue font-bold py-2.5 rounded-xl text-xs active:bg-blue-50">
@@ -764,6 +769,79 @@
         </div>
 
         <!-- ========================================== -->
+        <!-- TAB 6: PENGATURAN SCORING                  -->
+        <!-- ========================================== -->
+        <div id="view-settings" class="hidden space-y-6 max-w-xl mx-auto">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
+                    <span class="text-2xl">⚙️</span>
+                    <div>
+                        <h3 class="font-extrabold text-base text-tiketDark">Pengaturan Scoring Tersentralisasi</h3>
+                        <p class="text-xs text-slate-500">Seluruh HP / Laptop pengadil akan ter-sync secara instan via Supabase.</p>
+                    </div>
+                </div>
+
+                <form id="settingsForm" onsubmit="saveScoringSettings(event)" class="space-y-4 text-xs font-semibold">
+                    <!-- System Mode -->
+                    <div>
+                        <label class="block text-slate-500 mb-1.5">Sistem Skor (Mode)</label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                                <input type="radio" name="system_mode" value="classic" class="w-4 h-4 text-tiketBlue focus:ring-tiketBlue"> Classic (Service Over)
+                            </label>
+                            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                                <input type="radio" name="system_mode" value="rally" class="w-4 h-4 text-tiketBlue focus:ring-tiketBlue"> Rally Point
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Target Score -->
+                    <div>
+                        <label class="block text-slate-500 mb-1">Target Poin Selesai</label>
+                        <select id="setTargetScore" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white font-bold text-slate-700">
+                            <option value="15">15 Poin</option>
+                            <option value="21">21 Poin</option>
+                            <option value="30">30 Poin</option>
+                        </select>
+                    </div>
+
+                    <!-- Interval Point -->
+                    <div>
+                        <label class="block text-slate-500 mb-1">Poin Interval (Tukar Tempat Otomatis)</label>
+                        <select id="setIntervalPoint" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white font-bold text-slate-700">
+                            <option value="11">11 Poin</option>
+                            <option value="15">15 Poin</option>
+                            <option value="0">0 (Tanpa Interval)</option>
+                        </select>
+                    </div>
+
+                    <!-- Hand Out Enabled (Double Classic Only) -->
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-0.5">Hand Out Ganda (Pemain ke-2)</label>
+                            <p class="text-[10px] text-slate-400 font-normal">Hanya berlaku di mode Classic untuk partai Ganda.</p>
+                        </div>
+                        <input type="checkbox" id="setHandOutEnabled" class="w-5 h-5 rounded border-slate-300 text-tiketBlue focus:ring-tiketBlue cursor-pointer">
+                    </div>
+
+                    <!-- Voice Enabled -->
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-0.5">Suara Wasit Otomatis (Web Speech API)</label>
+                            <p class="text-[10px] text-slate-400 font-normal">Umumkan skor dalam Bahasa Indonesia setelah poin bertambah.</p>
+                        </div>
+                        <input type="checkbox" id="setVoiceEnabled" class="w-5 h-5 rounded border-slate-300 text-tiketBlue focus:ring-tiketBlue cursor-pointer">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="btnSaveSettings" class="w-full bg-tiketBlue text-white font-extrabold py-3.5 rounded-xl shadow-md hover:bg-blue-700 transition text-sm">
+                        💾 Simpan Pengaturan
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
         <!-- TAB 5: ADMIN & TURNAMEN BARU               -->
         <!-- ========================================== -->
         <div id="view-admin" class="hidden space-y-6">
@@ -910,11 +988,18 @@
         let allTournaments = [];
         let editedTournamentPlayers = [];
         let isVoiceEnabled = false;
+        let scoringSettings = {
+            system_mode: 'classic',
+            target_score: 30,
+            interval_point: 15,
+            hand_out_enabled: true,
+            voice_enabled: true
+        };
         let match = {
             active: false, category: 'Single A', system: 'rally30', isSingle: true,
             teamTop: { name: '', players: [], score: 0 },
             teamBottom: { name: '', players: [], score: 0 },
-            servingSide: 'top', servePos: 'right', history: []
+            servingSide: 'top', servePos: 'right', serverHand: 2, history: []
         };
 
         // 3. Init Aplikasi
@@ -928,6 +1013,9 @@
         async function initApp() {
             setSyncStatus(true);
             
+            // Load Scoring Settings
+            await loadScoringSettings();
+
             // Get Active Tournament
             let { data: trnData } = await supabaseClient.from('tournaments').select('*').eq('status', 'active').limit(1);
             
@@ -985,12 +1073,131 @@
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'schedules' }, () => { loadSchedules(); })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'match_history' }, () => { loadHistory(); })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, () => { window.location.reload(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, (payload) => {
+                    if (payload.new && payload.new.id === 'default') {
+                        scoringSettings = payload.new;
+                        isVoiceEnabled = scoringSettings.voice_enabled;
+                        applySettingsToUI();
+                    }
+                })
                 .subscribe();
         }
 
         // =====================================
         // SUPABASE: FETCH (READ)
         // =====================================
+        async function loadScoringSettings() {
+            try {
+                let { data, error } = await supabaseClient.from('app_settings').select('*').eq('id', 'default').single();
+                if (error || !data) {
+                    // Try to initialize table or insert fallback
+                    const defaultSettings = {
+                        id: 'default',
+                        system_mode: 'classic',
+                        target_score: 30,
+                        interval_point: 15,
+                        hand_out_enabled: true,
+                        voice_enabled: true
+                    };
+                    await supabaseClient.from('app_settings').upsert(defaultSettings);
+                    scoringSettings = defaultSettings;
+                } else {
+                    scoringSettings = data;
+                }
+                isVoiceEnabled = scoringSettings.voice_enabled;
+                applySettingsToUI();
+            } catch (err) {
+                console.error("Error loading scoring settings:", err);
+            }
+        }
+
+        function applySettingsToUI() {
+            // Set form input fields based on scoringSettings
+            const systemRadios = document.getElementsByName('system_mode');
+            for (let radio of systemRadios) {
+                if (radio.value === scoringSettings.system_mode) {
+                    radio.checked = true;
+                }
+            }
+
+            const targetSelect = document.getElementById('setTargetScore');
+            if (targetSelect) targetSelect.value = scoringSettings.target_score;
+
+            const intervalSelect = document.getElementById('setIntervalPoint');
+            if (intervalSelect) intervalSelect.value = scoringSettings.interval_point;
+
+            const handOutChk = document.getElementById('setHandOutEnabled');
+            if (handOutChk) handOutChk.checked = scoringSettings.hand_out_enabled;
+
+            const voiceChk = document.getElementById('setVoiceEnabled');
+            if (voiceChk) voiceChk.checked = scoringSettings.voice_enabled;
+
+            // Update voice buttons visually
+            const btn = document.getElementById('voiceToggleBtn');
+            const btnFs = document.getElementById('voiceToggleBtn-fs');
+            if (isVoiceEnabled) {
+                if (btn) {
+                    btn.className = "bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg border border-blue-600 flex items-center gap-1.5 transition shadow-sm animate-pulse";
+                    btn.innerHTML = "🔊 Suara Wasit: ON";
+                }
+                if (btnFs) {
+                    btnFs.className = "bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded border border-blue-600 flex items-center gap-1.5 transition shadow-sm animate-pulse";
+                    btnFs.innerHTML = "🔊 Suara: ON";
+                }
+            } else {
+                if (btn) {
+                    btn.className = "bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition";
+                    btn.innerHTML = "🔇 Suara Wasit: OFF";
+                }
+                if (btnFs) {
+                    btnFs.className = "bg-slate-800 text-slate-300 text-xs font-bold px-2.5 py-1 rounded border border-slate-700";
+                    btnFs.innerHTML = "🔇 Suara: OFF";
+                }
+            }
+        }
+
+        async function saveScoringSettings(e) {
+            e.preventDefault();
+            if (!isAdminAuthenticated) { checkPinAndSwitch('settings'); return; }
+
+            const btn = document.getElementById('btnSaveSettings');
+            btn.innerText = "⏳ Menyimpan..."; btn.disabled = true;
+
+            const systemRadios = document.getElementsByName('system_mode');
+            let system_mode = 'classic';
+            for (let r of systemRadios) {
+                if (r.checked) system_mode = r.value;
+            }
+
+            const target_score = parseInt(document.getElementById('setTargetScore').value);
+            const interval_point = parseInt(document.getElementById('setIntervalPoint').value);
+            const hand_out_enabled = document.getElementById('setHandOutEnabled').checked;
+            const voice_enabled = document.getElementById('setVoiceEnabled').checked;
+
+            const updatedData = {
+                id: 'default',
+                system_mode,
+                target_score,
+                interval_point,
+                hand_out_enabled,
+                voice_enabled
+            };
+
+            setSyncStatus(true);
+            const { error } = await supabaseClient.from('app_settings').upsert(updatedData);
+            setSyncStatus(false);
+
+            btn.innerText = "💾 Simpan Pengaturan"; btn.disabled = false;
+
+            if (error) {
+                alert("Gagal menyimpan pengaturan: " + error.message);
+            } else {
+                scoringSettings = updatedData;
+                isVoiceEnabled = scoringSettings.voice_enabled;
+                alert("Pengaturan scoring berhasil disimpan!");
+            }
+        }
+
         async function loadPlayers() {
             const { data } = await supabaseClient.from('players').select('*').eq('tournament_id', activeTournament.id).order('created_at', { ascending: true });
             customPlayers = data || [];
@@ -1770,14 +1977,15 @@
             const p2List = tB.includes('/') ? tB.split('/') : (tB.includes('&') ? tB.split('&') : [tB, ""]);
 
             match = {
-                active: true, category: cat, system: 'rally30', isSingle: isSingle,
+                active: true, category: cat, system: scoringSettings.system_mode === 'classic' ? 'classic15' : 'rally30', isSingle: isSingle,
                 teamTop: { name: tA, players: p1List.map(s => s.trim()), score: 0 },
                 teamBottom: { name: tB, players: p2List.map(s => s.trim()), score: 0 },
-                servingSide: 'top', servePos: 'right', history: []
+                servingSide: 'top', servePos: 'right', serverHand: 2, history: []
             };
 
-            document.getElementById('sysBadge').innerText = 'Rally 30';
-            document.getElementById('sysBadge-fs').innerText = 'Rally 30';
+            const sysText = match.system === 'classic15' ? 'Classic' : 'Rally Point';
+            document.getElementById('sysBadge').innerText = sysText;
+            document.getElementById('sysBadge-fs').innerText = sysText;
             document.getElementById('dispTeamA').innerText = match.teamTop.name;
             document.getElementById('dispTeamB').innerText = match.teamBottom.name;
             document.getElementById('dispTeamA-fs').innerText = match.teamTop.name;
@@ -1793,7 +2001,6 @@
         function startMatch() {
             const kat = document.getElementById('wasitKat').value;
             const tipe = document.getElementById('wasitTipe').value;
-            const sys = document.getElementById('wasitSys').value;
 
             let t1Name = "", t2Name = "";
             let p1List = [], p2List = [];
@@ -1813,13 +2020,13 @@
             const labelKat = kat === 'Funmatch' ? '[FUNMATCH]' : document.getElementById('wasitSubGroup').value;
 
             match = {
-                active: true, category: labelKat, system: sys, isSingle: tipe === 'Single',
+                active: true, category: labelKat, system: scoringSettings.system_mode === 'classic' ? 'classic15' : 'rally30', isSingle: tipe === 'Single',
                 teamTop: { name: t1Name, players: p1List.map(s => s.trim()), score: 0 },
                 teamBottom: { name: t2Name, players: p2List.map(s => s.trim()), score: 0 },
-                servingSide: 'top', servePos: 'right', history: []
+                servingSide: 'top', servePos: 'right', serverHand: 2, history: []
             };
 
-            const sysText = sys === 'rally30' ? 'Rally 30' : 'Classic 15';
+            const sysText = match.system === 'classic15' ? 'Classic' : 'Rally Point';
             document.getElementById('sysBadge').innerText = sysText;
             document.getElementById('sysBadge-fs').innerText = sysText;
             document.getElementById('dispTeamA').innerText = match.teamTop.name;
@@ -1874,22 +2081,76 @@
         }
 
         function addScore(sideWon) {
-            match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos })));
-            let isRally = match.system === 'rally30';
+            match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos, sH: match.serverHand })));
+
+            const isRally = (match.system === 'rally30' || scoringSettings.system_mode === 'rally');
+            const targetScore = scoringSettings.target_score || 30;
+            const intervalPoint = scoringSettings.interval_point || 15;
+            const handOutEnabled = !match.isSingle && scoringSettings.hand_out_enabled;
+
+            let announcedText = "";
 
             if (isRally) {
                 if (sideWon === 'top') {
                     match.teamTop.score++;
-                    if (match.servingSide === 'top') { if (!match.isSingle) { let t = match.teamTop.players[0]; match.teamTop.players[0] = match.teamTop.players[1]; match.teamTop.players[1] = t; } } else { match.servingSide = 'top'; }
+                    if (match.servingSide === 'top') {
+                        if (!match.isSingle) {
+                            let t = match.teamTop.players[0];
+                            match.teamTop.players[0] = match.teamTop.players[1];
+                            match.teamTop.players[1] = t;
+                        }
+                    } else {
+                        match.servingSide = 'top';
+                    }
                 } else {
                     match.teamBottom.score++;
-                    if (match.servingSide === 'bottom') { if (!match.isSingle) { let t = match.teamBottom.players[0]; match.teamBottom.players[0] = match.teamBottom.players[1]; match.teamBottom.players[1] = t; } } else { match.servingSide = 'bottom'; }
+                    if (match.servingSide === 'bottom') {
+                        if (!match.isSingle) {
+                            let t = match.teamBottom.players[0];
+                            match.teamBottom.players[0] = match.teamBottom.players[1];
+                            match.teamBottom.players[1] = t;
+                        }
+                    } else {
+                        match.servingSide = 'bottom';
+                    }
                 }
             } else {
+                // Classic + Hand Out Ganda
                 if (sideWon === match.servingSide) {
-                    if (sideWon === 'top') { match.teamTop.score++; if (!match.isSingle) { let t = match.teamTop.players[0]; match.teamTop.players[0] = match.teamTop.players[1]; match.teamTop.players[1] = t; } }
-                    else { match.teamBottom.score++; if (!match.isSingle) { let t = match.teamBottom.players[0]; match.teamBottom.players[0] = match.teamBottom.players[1]; match.teamBottom.players[1] = t; } }
-                } else { match.servingSide = sideWon; }
+                    // Serving team wins rally
+                    if (sideWon === 'top') {
+                        match.teamTop.score++;
+                        if (!match.isSingle) {
+                            let t = match.teamTop.players[0];
+                            match.teamTop.players[0] = match.teamTop.players[1];
+                            match.teamTop.players[1] = t;
+                        }
+                    } else {
+                        match.teamBottom.score++;
+                        if (!match.isSingle) {
+                            let t = match.teamBottom.players[0];
+                            match.teamBottom.players[0] = match.teamBottom.players[1];
+                            match.teamBottom.players[1] = t;
+                        }
+                    }
+                } else {
+                    // Receiving team wins rally
+                    if (handOutEnabled) {
+                        if (match.serverHand === 1) {
+                            match.serverHand = 2;
+                            announcedText = "Pemain kedua.";
+                        } else {
+                            // Service over, hand resets to 1
+                            match.servingSide = sideWon;
+                            match.serverHand = 1;
+                            announcedText = "Pindah bola.";
+                        }
+                    } else {
+                        // Standard classic (Single or Double with hand-out disabled)
+                        match.servingSide = sideWon;
+                        announcedText = "Pindah bola.";
+                    }
+                }
             }
 
             let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
@@ -1897,28 +2158,35 @@
             updateCourtUI();
             logUmpire(`Skor: ${match.teamTop.score} - ${match.teamBottom.score}`);
 
-            // Interval logic: 15 points (Rally 30 system only)
-            // Trigger interval ONLY when a team has reached 15 points for the first time in this match
-            const wasJustFifteen = (sideWon === 'top' && match.teamTop.score === 15) || (sideWon === 'bottom' && match.teamBottom.score === 15);
-            if (isRally && wasJustFifteen) {
-                // Determine if we already announced interval (to avoid repeat if undoing/redoing)
-                // Since match.history stores state before the point was added, we can check how many times
-                // a score of 15 was present in history
-                const alreadyHadFifteen = match.history.some(h => h.tT.score === 15 || h.tB.score === 15);
-                if (!alreadyHadFifteen) {
-                    speakScore("Poin lima belas. Interval, silakan pindah tempat.");
+            // Check if game is completed
+            if (match.teamTop.score >= targetScore || match.teamBottom.score >= targetScore) {
+                saveMatchResult();
+                return;
+            }
+
+            // Automatic court swap on interval
+            if (intervalPoint > 0 && (match.teamTop.score === intervalPoint || match.teamBottom.score === intervalPoint)) {
+                const alreadyHadInterval = match.history.some(h => h.tT.score === intervalPoint || h.tB.score === intervalPoint);
+                if (!alreadyHadInterval) {
+                    swapCourtSides();
+                    speakScore(`Poin ${intervalPoint}. Interval, silakan pindah tempat.`);
                     return;
                 }
             }
 
-            // Normal score speaking logic (starts from serving team and score)
-            speakScore(getServingFirstAnnouncement());
+            // Speak announced score or events
+            if (announcedText) {
+                speakScore(announcedText + " " + getServingFirstAnnouncement());
+            } else {
+                speakScore(getServingFirstAnnouncement());
+            }
         }
 
         function undoScore() {
             if (match.history.length > 0) {
                 let last = match.history.pop();
                 match.teamTop = last.tT; match.teamBottom = last.tB; match.servingSide = last.sS; match.servePos = last.sP;
+                if (last.sH !== undefined) match.serverHand = last.sH;
                 updateCourtUI();
             }
         }
@@ -1946,6 +2214,16 @@
             document.getElementById('scoreB-fs').innerText = match.teamBottom.score;
             document.getElementById('serveIndA-fs').className = match.servingSide === 'top' ? "w-3.5 h-3.5 rounded-full bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse" : "hidden";
             document.getElementById('serveIndB-fs').className = match.servingSide === 'bottom' ? "w-3.5 h-3.5 rounded-full bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse" : "hidden";
+
+            // Update Umpire Buttons (Pendekatan A)
+            const umpireBtnTop = document.getElementById('umpireBtnTop');
+            const umpireBtnBottom = document.getElementById('umpireBtnBottom');
+            if (umpireBtnTop) {
+                umpireBtnTop.innerText = `[ 🟢 (${match.teamTop.name}) Menang Reli ]`;
+            }
+            if (umpireBtnBottom) {
+                umpireBtnBottom.innerText = `[ 🔵 (${match.teamBottom.name}) Menang Reli ]`;
+            }
 
             if (match.isSingle) {
                 const isTopEven = match.teamTop.score % 2 === 0;
@@ -1992,12 +2270,16 @@
             pendingAction = null;
         }
         function switchTab(tab) {
-            ['wasit', 'jadwal', 'klasemen', 'pemain', 'admin'].forEach(t => {
-                document.getElementById(`view-${t}`).classList.add('hidden');
-                document.getElementById(`tab-${t}`).className = 'tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
+            ['wasit', 'jadwal', 'klasemen', 'pemain', 'admin', 'settings'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const tabBtn = document.getElementById(`tab-${t}`);
+                if (view) view.classList.add('hidden');
+                if (tabBtn) tabBtn.className = 'tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
             });
-            document.getElementById(`view-${tab}`).classList.remove('hidden');
-            document.getElementById(`tab-${tab}`).className = 'tab-active py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
+            const activeView = document.getElementById(`view-${tab}`);
+            const activeTabBtn = document.getElementById(`tab-${tab}`);
+            if (activeView) activeView.classList.remove('hidden');
+            if (activeTabBtn) activeTabBtn.className = 'tab-active py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
         }
         function speakScore(text) {
             if (!isVoiceEnabled) return;
