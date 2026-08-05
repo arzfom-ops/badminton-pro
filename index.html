@@ -67,6 +67,72 @@
             border-left-width: 2px !important;
             border-top-width: 0 !important;
         }
+
+        /* RESPONSIVE LANDSCAPE ADJUSTMENTS FOR VERTICALLY SHORT SCREENS */
+        @media (max-height: 500px) {
+            #fullscreen-scoreboard-view {
+                height: 100vh !important;
+                max-height: 100vh !important;
+                padding: 0.375rem !important;
+                overflow: hidden !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+            }
+            #fs-top-nav {
+                margin-bottom: 0.25rem !important;
+                padding-bottom: 0.25rem !important;
+            }
+            #fs-middle-area {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important; /* Force 3-column layout side-by-side even on small screens */
+                gap: 0.5rem !important;
+                flex: 1 1 0% !important;
+                margin-top: auto !important;
+                margin-bottom: auto !important;
+                align-items: center !important;
+                min-height: 0 !important;
+            }
+            #fs-score-card-a, #fs-score-card-b {
+                padding: 0.25rem 0.5rem !important;
+                max-height: none !important;
+                height: 100% !important;
+                justify-content: center !important;
+            }
+            #scoreA-fs, #scoreB-fs {
+                font-size: 3.5rem !important;
+                line-height: 1 !important;
+            }
+            #dispTeamA-fs, #dispTeamB-fs {
+                font-size: 0.825rem !important;
+            }
+            .fs-tap-hint {
+                display: none !important; /* Hide tap hint text to save vertical space */
+            }
+            #fullscreen-scoreboard-view .court-container {
+                height: 120px !important; /* Max height requirement is between 140px - 160px, so 120px-130px fits beautifully */
+            }
+            #fullscreen-scoreboard-view .court-side {
+                gap: 0.125rem !important;
+            }
+            #fullscreen-scoreboard-view .court-side > div {
+                padding: 0.125rem !important;
+            }
+            #fullscreen-scoreboard-view .court-side span[id^="pos"] {
+                font-size: 9px !important;
+                padding: 0.125rem 0.375rem !important;
+            }
+            #fs-bottom-controls {
+                margin-top: 0.25rem !important;
+                padding-top: 0.25rem !important;
+            }
+            #fs-bottom-controls button {
+                padding-top: 0.5rem !important;
+                padding-bottom: 0.5rem !important;
+                font-size: 10px !important;
+                border-radius: 0.5rem !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-tiketDark min-h-screen">
@@ -519,7 +585,7 @@
                 <!-- 2. VIEW FULLSCREEN (OVERLAY MODE UMPIRE) -->
                 <div id="fullscreen-scoreboard-view" class="hidden">
                     <!-- Top Navigation Bar -->
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2 w-full">
+                    <div id="fs-top-nav" class="flex-shrink-0 flex items-center justify-between border-b border-slate-800 pb-2 mb-2 w-full">
                         <div class="flex items-center gap-3">
                             <span class="text-amber-500 font-extrabold text-[13px] tracking-widest uppercase">MODE UMPIRE Wasit</span>
                             <span id="sysBadge-fs" class="bg-blue-700 text-white px-2 py-0.5 rounded text-[10px] uppercase font-bold">Rally 30</span>
@@ -536,15 +602,15 @@
                     </div>
 
                     <!-- Middle Area: Giant Scores & Court -->
-                    <div class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4 items-center justify-center my-auto min-h-0 w-full">
+                    <div id="fs-middle-area" class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4 items-center justify-center my-auto min-h-0 w-full">
                         <!-- Left: Team 1 Giant Score card -->
-                        <div onclick="addScore('top')" class="bg-slate-800/80 hover:bg-slate-800/100 border border-slate-700 rounded-2xl p-2 sm:p-4 text-center cursor-pointer transition select-none flex flex-col justify-center h-full max-h-48 md:max-h-none shadow-lg">
+                        <div id="fs-score-card-a" onclick="addScore('top')" class="bg-slate-800/80 hover:bg-slate-800/100 border border-slate-700 rounded-2xl p-2 sm:p-4 text-center cursor-pointer transition select-none flex flex-col justify-center h-full max-h-48 md:max-h-none shadow-lg">
                             <div class="flex items-center justify-center gap-2 mb-1">
                                 <span id="serveIndA-fs" class="w-3.5 h-3.5 rounded-full bg-teal-400 hidden shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse"></span>
                                 <span id="dispTeamA-fs" class="text-slate-300 font-extrabold text-sm sm:text-base truncate max-w-[200px]">Tim 1</span>
                             </div>
                             <div id="scoreA-fs" class="text-6xl sm:text-7xl md:text-8xl font-black text-teal-400 leading-none">0</div>
-                            <span class="text-[10px] text-slate-500 font-bold mt-1">TAP UNTUK +1 POIN</span>
+                            <span class="fs-tap-hint text-[10px] text-slate-500 font-bold mt-1">TAP UNTUK +1 POIN</span>
                         </div>
 
                         <!-- Center: BWF Court -->
@@ -555,18 +621,18 @@
                         </div>
 
                         <!-- Right: Team 2 Giant Score card -->
-                        <div onclick="addScore('bottom')" class="bg-slate-800/80 hover:bg-slate-800/100 border border-slate-700 rounded-2xl p-2 sm:p-4 text-center cursor-pointer transition select-none flex flex-col justify-center h-full max-h-48 md:max-h-none shadow-lg">
+                        <div id="fs-score-card-b" onclick="addScore('bottom')" class="bg-slate-800/80 hover:bg-slate-800/100 border border-slate-700 rounded-2xl p-2 sm:p-4 text-center cursor-pointer transition select-none flex flex-col justify-center h-full max-h-48 md:max-h-none shadow-lg">
                             <div class="flex items-center justify-center gap-2 mb-1">
                                 <span id="serveIndB-fs" class="w-3.5 h-3.5 rounded-full bg-teal-400 hidden shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse"></span>
                                 <span id="dispTeamB-fs" class="text-slate-300 font-extrabold text-sm sm:text-base truncate max-w-[200px]">Tim 2</span>
                             </div>
                             <div id="scoreB-fs" class="text-6xl sm:text-7xl md:text-8xl font-black text-blue-400 leading-none">0</div>
-                            <span class="text-[10px] text-slate-500 font-bold mt-1">TAP UNTUK +1 POIN</span>
+                            <span class="fs-tap-hint text-[10px] text-slate-500 font-bold mt-1">TAP UNTUK +1 POIN</span>
                         </div>
                     </div>
 
                     <!-- Bottom Controls: Giant Buttons -->
-                    <div class="grid grid-cols-4 gap-2.5 pt-2 border-t border-slate-800 w-full mt-2">
+                    <div id="fs-bottom-controls" class="flex-shrink-0 grid grid-cols-4 gap-2.5 pt-2 border-t border-slate-800 w-full mt-2">
                         <button onclick="addScore('top')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-xl text-xs active:scale-95 transition shadow shadow-emerald-950/50 flex flex-col items-center justify-center leading-tight sm:py-3.5 sm:text-sm">
                             <span>+1 POIN</span>
                             <span class="text-[9px] font-medium opacity-80 sm:text-[10px]">Tim 1</span>
@@ -2018,7 +2084,7 @@
             normalView.classList.add('hidden');
             normalView.classList.remove('block');
             fsView.classList.remove('hidden');
-            fsView.className = "fixed inset-0 z-[100] bg-slate-900 w-full h-screen flex flex-col justify-between p-2 sm:p-4 overflow-hidden text-white";
+            fsView.className = "fixed inset-0 z-[100] bg-slate-900 w-full h-screen max-h-screen flex flex-col justify-between p-2 overflow-hidden text-white";
 
             // Trigger full screen request
             try {
