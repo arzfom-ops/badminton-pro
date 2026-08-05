@@ -206,15 +206,21 @@
                     <h3 class="font-extrabold text-base text-tiketDark flex items-center gap-2">
                         <span>📝</span> Riwayat Hasil Pertandingan
                     </h3>
-                    <div class="flex items-center gap-2">
-                        <label for="historyFilter" class="text-xs text-slate-500 font-extrabold whitespace-nowrap">Filter Kategori:</label>
-                        <select id="historyFilter" onchange="renderHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-tiketBlue bg-white font-bold text-slate-700 shadow-sm">
-                            <option value="ALL">Semua Kategori</option>
-                            <option value="Ganda">Ganda</option>
-                            <option value="Single A">Single A</option>
-                            <option value="Single B">Single B</option>
-                            <option value="[FUNMATCH]">[FUNMATCH]</option>
-                        </select>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                        <div class="flex items-center gap-1.5">
+                            <label for="historySearchName" class="text-xs text-slate-500 font-extrabold whitespace-nowrap">Cari Nama:</label>
+                            <input type="text" id="historySearchName" oninput="renderHistory()" placeholder="Cari nama pemain..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-tiketBlue bg-white font-semibold text-slate-700 shadow-sm w-full sm:w-40">
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <label for="historyFilter" class="text-xs text-slate-500 font-extrabold whitespace-nowrap">Kategori:</label>
+                            <select id="historyFilter" onchange="renderHistory()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-tiketBlue bg-white font-bold text-slate-700 shadow-sm">
+                                <option value="ALL">Semua Kategori</option>
+                                <option value="Ganda">Ganda</option>
+                                <option value="Single A">Single A</option>
+                                <option value="Single B">Single B</option>
+                                <option value="[FUNMATCH]">[FUNMATCH]</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
                 <div class="overflow-x-auto">
@@ -731,6 +737,7 @@
         // 2. Global State Variables
         let isAdminAuthenticated = false;
         let pendingTab = null;
+        let pendingAction = null; // Holds a callback to run after successful PIN authentication
         let activeTournament = null;
         let customPlayers = [];
         let schedules = [];
@@ -868,27 +875,54 @@
 
         async function addSchedule(e) {
             e.preventDefault();
+
+            // Extract values inside form
             const kat = document.getElementById('schedKat').value;
             const tipe = document.getElementById('schedTipe').value;
+            const subGrp = document.getElementById('schedSubGroup').value;
+            const t1 = document.getElementById('schedTeam1').value;
+            const t2 = document.getElementById('schedTeam2').value;
+            const f1A = document.getElementById('schedFun1A').value;
+            const f1B = document.getElementById('schedFun1B').value;
+            const f2A = document.getElementById('schedFun2A').value;
+            const f2B = document.getElementById('schedFun2B').value;
+            const time = document.getElementById('schedTime').value || 'Segera';
 
+            if (!isAdminAuthenticated) {
+                pendingAction = async () => {
+                    // Re-populate state or call helper to submit
+                    await submitScheduleData({ kat, tipe, subGrp, t1, t2, f1A, f1B, f2A, f2B, time });
+                    // Clear the form after successful submission
+                    document.getElementById('schedTime').value = '';
+                };
+                pendingTab = null;
+                document.getElementById('pinModal').classList.remove('hidden');
+                document.getElementById('pinInput').focus();
+                return;
+            }
+
+            await submitScheduleData({ kat, tipe, subGrp, t1, t2, f1A, f1B, f2A, f2B, time });
+            // Clear the form after successful submission
+            document.getElementById('schedTime').value = '';
+        }
+
+        async function submitScheduleData(data) {
             let t1Name = "", t2Name = "";
-            if (kat === 'Funmatch' && tipe === 'Ganda') {
-                t1Name = `${document.getElementById('schedFun1A').value} / ${document.getElementById('schedFun1B').value}`;
-                t2Name = `${document.getElementById('schedFun2A').value} / ${document.getElementById('schedFun2B').value}`;
+            if (data.kat === 'Funmatch' && data.tipe === 'Ganda') {
+                t1Name = `${data.f1A} / ${data.f1B}`;
+                t2Name = `${data.f2A} / ${data.f2B}`;
             } else {
-                t1Name = document.getElementById('schedTeam1').value;
-                t2Name = document.getElementById('schedTeam2').value;
+                t1Name = data.t1;
+                t2Name = data.t2;
             }
 
             if (!t1Name || !t2Name || t1Name === t2Name) { alert("Pilih Tim 1 & Tim 2 yang valid & berbeda!"); return; }
 
-            const labelKat = kat === 'Funmatch' ? '[FUNMATCH]' : document.getElementById('schedSubGroup').value;
-            const time = document.getElementById('schedTime').value || 'Segera';
+            const labelKat = data.kat === 'Funmatch' ? '[FUNMATCH]' : data.subGrp;
 
             await supabaseClient.from('schedules').insert([{
-                tournament_id: activeTournament.id, time_slot: time, category: labelKat, team_a: t1Name, team_b: t2Name
+                tournament_id: activeTournament.id, time_slot: data.time, category: labelKat, team_a: t1Name, team_b: t2Name
             }]);
-            e.target.reset();
         }
 
         async function deleteSchedule(id) {
@@ -1198,14 +1232,24 @@
         function renderHistory() {
             const body = document.getElementById('historyTableBody');
             const filterVal = document.getElementById('historyFilter') ? document.getElementById('historyFilter').value : 'ALL';
+            const searchInput = document.getElementById('historySearchName');
+            const searchVal = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
             let filteredList = historyList;
             if (filterVal !== 'ALL') {
                 filteredList = historyList.filter(h => h.category === filterVal);
             }
 
+            if (searchVal) {
+                filteredList = filteredList.filter(h => {
+                    const teamA = (h.team_a || '').toLowerCase();
+                    const teamB = (h.team_b || '').toLowerCase();
+                    return teamA.includes(searchVal) || teamB.includes(searchVal);
+                });
+            }
+
             if (filteredList.length === 0) {
-                body.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 font-semibold bg-slate-50/50 rounded-xl">🔍 Tidak ada riwayat hasil untuk kategori ini.</td></tr>`;
+                body.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 font-semibold bg-slate-50/50 rounded-xl">🔍 Tidak ada riwayat hasil untuk filter ini.</td></tr>`;
                 return;
             }
             body.innerHTML = filteredList.map((h, i) => {
@@ -1745,11 +1789,20 @@
                 document.getElementById('adminBadge').innerHTML = "<span>🔓</span> Admin";
                 document.getElementById('adminBadge').className = "bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-full border border-emerald-200 flex items-center gap-1";
                 const targetTab = pendingTab;
+                const targetAction = pendingAction;
                 closePinModal();
                 if (targetTab) switchTab(targetTab);
+                if (targetAction) {
+                    targetAction();
+                }
             } else { alert("Kode Akses Salah!"); document.getElementById('pinInput').value = ''; }
         }
-        function closePinModal() { document.getElementById('pinModal').classList.add('hidden'); document.getElementById('pinInput').value = ''; pendingTab = null; }
+        function closePinModal() {
+            document.getElementById('pinModal').classList.add('hidden');
+            document.getElementById('pinInput').value = '';
+            pendingTab = null;
+            pendingAction = null;
+        }
         function switchTab(tab) {
             ['wasit', 'jadwal', 'klasemen', 'pemain', 'admin'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.add('hidden');
