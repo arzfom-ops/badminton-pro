@@ -390,11 +390,16 @@
 
             <!-- Scoreboard -->
             <div id="match-panel" class="hidden space-y-3">
-                <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-slate-200 text-xs font-bold">
+                <div class="flex flex-wrap justify-between items-center bg-white p-2.5 rounded-xl border border-slate-200 text-xs font-bold gap-2">
                     <span class="text-slate-500">Klik pemain untuk atur servis</span>
-                    <button onclick="toggleCourtOrientation()" class="bg-slate-100 hover:bg-slate-200 text-tiketBlue px-3 py-1.5 rounded-lg border border-slate-200">
-                        🔄 Putar Lapangan
-                    </button>
+                    <div class="flex gap-2">
+                        <button id="voiceToggleBtn" onclick="toggleVoiceAnnouncer()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition">
+                            🔇 Suara Wasit: OFF
+                        </button>
+                        <button onclick="toggleCourtOrientation()" class="bg-slate-100 hover:bg-slate-200 text-tiketBlue px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1">
+                            🔄 Putar Lapangan
+                        </button>
+                    </div>
                 </div>
 
                 <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-xl border border-slate-800">
@@ -732,6 +737,7 @@
         let historyList = [];
         let allTournaments = [];
         let editedTournamentPlayers = [];
+        let isVoiceEnabled = false;
         let match = {
             active: false, category: 'Single A', system: 'rally30', isSingle: true,
             teamTop: { name: '', players: [], score: 0 },
@@ -905,6 +911,7 @@
                 winner: winner
             }]);
             
+            speakScore(`Pertandingan selesai. Dimenangkan oleh ${winner}.`);
             alert("Hasil Laga tersimpan ke Database!");
             switchTab('jadwal');
         }
@@ -1566,6 +1573,7 @@
             document.getElementById('match-panel').classList.remove('hidden');
             updateCourtUI();
             logUmpire(`⚡ Laga dimainkan: ${tA} vs ${tB}. Love all.`);
+            speakScore(`Pertandingan dimulai. ${tA} melawan ${tB}. Kosong sama.`);
         }
 
         function startMatch() {
@@ -1604,6 +1612,7 @@
             document.getElementById('match-panel').classList.remove('hidden');
             updateCourtUI();
             logUmpire(`Laga dimulai. Servis diawali oleh ${match.teamTop.players[0] || match.teamTop.name}. Love all.`);
+            speakScore(`Pertandingan dimulai. ${t1Name} melawan ${t2Name}. Kosong sama.`);
         }
 
         function setManualServer(side, pos) {
@@ -1628,6 +1637,8 @@
             let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
             match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
             updateCourtUI();
+            logUmpire("🔄 Pindah bola.");
+            speakScore("Pindah bola.");
         }
 
         function addScore(sideWon) {
@@ -1653,6 +1664,29 @@
             match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
             updateCourtUI();
             logUmpire(`Skor: ${match.teamTop.score} - ${match.teamBottom.score}`);
+
+            // Interval logic: 15 points (Rally 30 system only)
+            // Trigger interval ONLY when a team has reached 15 points for the first time in this match
+            const wasJustFifteen = (sideWon === 'top' && match.teamTop.score === 15) || (sideWon === 'bottom' && match.teamBottom.score === 15);
+            if (isRally && wasJustFifteen) {
+                // Determine if we already announced interval (to avoid repeat if undoing/redoing)
+                // Since match.history stores state before the point was added, we can check how many times
+                // a score of 15 was present in history
+                const alreadyHadFifteen = match.history.some(h => h.tT.score === 15 || h.tB.score === 15);
+                if (!alreadyHadFifteen) {
+                    speakScore("Poin lima belas. Interval, silakan pindah tempat.");
+                    return;
+                }
+            }
+
+            // Normal score speaking logic
+            if (match.teamTop.score === 0 && match.teamBottom.score === 0) {
+                speakScore("Kosong sama.");
+            } else if (match.teamTop.score === match.teamBottom.score) {
+                speakScore(`${match.teamTop.score} sama.`);
+            } else {
+                speakScore(`${match.teamTop.score} - ${match.teamBottom.score}.`);
+            }
         }
 
         function undoScore() {
@@ -1660,6 +1694,13 @@
                 let last = match.history.pop();
                 match.teamTop = last.tT; match.teamBottom = last.tB; match.servingSide = last.sS; match.servePos = last.sP;
                 updateCourtUI();
+            }
+        }
+
+        function logUmpire(text) {
+            const logEl = document.getElementById('umpireLog');
+            if (logEl) {
+                logEl.innerText = text;
             }
         }
 
@@ -1711,6 +1752,43 @@
             document.getElementById(`view-${tab}`).classList.remove('hidden');
             document.getElementById(`tab-${tab}`).className = 'tab-active py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
         }
+        function speakScore(text) {
+            if (!isVoiceEnabled) return;
+            if (!window.speechSynthesis) return;
+
+            // Cancel any ongoing speaking
+            window.speechSynthesis.cancel();
+
+            // Web Speech API uses a slightly async cancel/speak flow on some browsers,
+            // wrapping in a short timeout or just calling cancel() first works great.
+            setTimeout(() => {
+                const cleanText = text.replace(/[⚡🔄📋🏆]/g, '').trim();
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'id-ID';
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
+            }, 50);
+        }
+
+        function toggleVoiceAnnouncer() {
+            isVoiceEnabled = !isVoiceEnabled;
+            const btn = document.getElementById('voiceToggleBtn');
+            if (btn) {
+                if (isVoiceEnabled) {
+                    btn.className = "bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg border border-blue-600 flex items-center gap-1.5 transition shadow-sm animate-pulse";
+                    btn.innerHTML = "🔊 Suara Wasit: ON";
+                    // Briefly enable voice just to say it is activated
+                    speakScore("Suara wasit diaktifkan");
+                } else {
+                    btn.className = "bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition";
+                    btn.innerHTML = "🔇 Suara Wasit: OFF";
+                    if (window.speechSynthesis) {
+                        window.speechSynthesis.cancel();
+                    }
+                }
+            }
+        }
+
         function toggleCourtOrientation() { document.getElementById('view-wasit').classList.toggle('mode-landscape'); document.getElementById('view-wasit').classList.toggle('auto-landscape'); }
 
         // MANUAL MATCH RESULT ENTRY LOGIC
