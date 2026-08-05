@@ -372,12 +372,90 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label class="block text-slate-500 mb-1">Sistem Poin</label>
-                        <select id="wasitSys" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white font-medium">
-                            <option value="rally30">30 Rally Point (Pindah Tempat Poin 15)</option>
-                            <option value="classic15">15 Classic (Service Over)</option>
+                    <!-- Template Scoring Selector -->
+                    <div class="space-y-1.5">
+                        <label class="block text-slate-500 mb-1">Template Scoring</label>
+                        <select id="setupScoringProfile" onchange="onProfileSelectChange()" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white font-semibold">
+                            <!-- Options will be loaded dynamically -->
                         </select>
+                    </div>
+
+                    <!-- Accordion Detail Profil Scoring -->
+                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 shadow-sm">
+                        <button type="button" onclick="toggleProfileDetails()" class="w-full flex items-center justify-between p-3 bg-slate-100 hover:bg-slate-200/80 transition font-bold text-slate-700 text-xs">
+                            <span class="flex items-center gap-1.5">🛠️ Detail & Manajemen Profil</span>
+                            <span id="profileDetailsChevron">▼</span>
+                        </button>
+
+                        <div id="profileDetailsForm" class="p-3.5 space-y-3 hidden border-t border-slate-200 text-xs font-semibold">
+                            <!-- Input: Nama Profil -->
+                            <div>
+                                <label class="block text-slate-500 mb-1">Nama Profil</label>
+                                <input type="text" id="profNameInput" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:border-tiketBlue bg-white text-xs font-medium text-slate-800" placeholder="Contoh: Classic 30 Ganda">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <!-- Input: System Mode -->
+                                <div>
+                                    <label class="block text-slate-500 mb-1">Sistem Mode</label>
+                                    <select id="profSystemMode" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs text-slate-800">
+                                        <option value="classic">Classic</option>
+                                        <option value="rally">Rally Point</option>
+                                    </select>
+                                </div>
+                                <!-- Input: Target Score -->
+                                <div>
+                                    <label class="block text-slate-500 mb-1">Target Poin</label>
+                                    <select id="profTargetScore" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs text-slate-800">
+                                        <option value="11">11 Poin</option>
+                                        <option value="15">15 Poin</option>
+                                        <option value="21">21 Poin</option>
+                                        <option value="30">30 Poin</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <!-- Input: Interval Point -->
+                                <div>
+                                    <label class="block text-slate-500 mb-1">Poin Interval</label>
+                                    <select id="profIntervalPoint" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs text-slate-800">
+                                        <option value="6">Poin 6</option>
+                                        <option value="8">Poin 8</option>
+                                        <option value="11">Poin 11</option>
+                                        <option value="15">Poin 15</option>
+                                    </select>
+                                </div>
+                                <!-- Toggle: Hand Out -->
+                                <div class="flex flex-col justify-center">
+                                    <label class="flex items-center gap-2 cursor-pointer pt-3">
+                                        <input type="checkbox" id="profHandOutEnabled" class="rounded border-slate-300 text-tiketBlue focus:ring-tiketBlue">
+                                        <span class="text-slate-600 font-bold select-none text-[11px]">Hand Out Ganda</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Toggle: Voice -->
+                            <div>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="profVoiceEnabled" class="rounded border-slate-300 text-tiketBlue focus:ring-tiketBlue">
+                                    <span class="text-slate-600 font-bold select-none text-[11px]">Aktifkan Suara Wasit</span>
+                                </label>
+                            </div>
+
+                            <!-- Buttons CRUD -->
+                            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200">
+                                <button type="button" onclick="prepareNewProfile()" class="bg-blue-50 text-blue-600 hover:bg-blue-100 p-2 rounded-lg font-bold border border-blue-200 active:scale-95 transition text-[10px]">
+                                    🆕 Buat Baru
+                                </button>
+                                <button type="button" onclick="saveProfileChanges()" class="bg-emerald-600 hover:bg-emerald-700 text-white p-2 rounded-lg font-bold active:scale-95 transition text-[10px]">
+                                    💾 Simpan
+                                </button>
+                                <button type="button" onclick="deleteSelectedProfile()" class="bg-rose-50 text-rose-600 hover:bg-rose-100 p-2 rounded-lg font-bold border border-rose-200 active:scale-95 transition text-[10px]">
+                                    🗑️ Hapus
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <div id="wasitStandardTeams" class="grid grid-cols-2 gap-3 pt-1">
@@ -1016,6 +1094,9 @@
             // Load Scoring Settings
             await loadScoringSettings();
 
+            // Load Scoring Profiles
+            await loadScoringProfiles();
+
             // Get Active Tournament
             let { data: trnData } = await supabaseClient.from('tournaments').select('*').eq('status', 'active').limit(1);
             
@@ -1195,6 +1276,191 @@
                 scoringSettings = updatedData;
                 isVoiceEnabled = scoringSettings.voice_enabled;
                 alert("Pengaturan scoring berhasil disimpan!");
+            }
+        }
+
+        // =====================================
+        // SUPABASE: SCORING PROFILES (CRUD)
+        // =====================================
+        let scoringProfilesList = [];
+        let selectedProfileId = null;
+
+        async function loadScoringProfiles() {
+            try {
+                const { data, error } = await supabaseClient
+                    .from('scoring_profiles')
+                    .select('*')
+                    .order('profile_name', { ascending: true });
+                if (error) throw error;
+                scoringProfilesList = data || [];
+                populateProfileDropdown();
+            } catch (err) {
+                console.error("Gagal memuat profil scoring:", err);
+            }
+        }
+
+        function populateProfileDropdown() {
+            const dropdown = document.getElementById('setupScoringProfile');
+            if (!dropdown) return;
+            dropdown.innerHTML = '';
+
+            if (scoringProfilesList.length === 0) {
+                dropdown.innerHTML = '<option value="">(Belum Ada Profil)</option>';
+                return;
+            }
+
+            scoringProfilesList.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p.id;
+                option.innerText = p.profile_name;
+                dropdown.appendChild(option);
+            });
+
+            if (!selectedProfileId && scoringProfilesList.length > 0) {
+                selectedProfileId = scoringProfilesList[0].id;
+            }
+
+            dropdown.value = selectedProfileId;
+            applySelectedProfileToForm();
+        }
+
+        function onProfileSelectChange() {
+            const dropdown = document.getElementById('setupScoringProfile');
+            if (!dropdown) return;
+            selectedProfileId = dropdown.value;
+            applySelectedProfileToForm();
+        }
+
+        function applySelectedProfileToForm() {
+            if (selectedProfileId === 'new') return;
+            const p = scoringProfilesList.find(item => item.id === selectedProfileId);
+            if (!p) return;
+
+            document.getElementById('profNameInput').value = p.profile_name || '';
+            document.getElementById('profSystemMode').value = p.system_mode || 'classic';
+            document.getElementById('profTargetScore').value = p.target_score || '21';
+            document.getElementById('profIntervalPoint').value = p.interval_point || '11';
+            document.getElementById('profHandOutEnabled').checked = !!p.hand_out_enabled;
+            document.getElementById('profVoiceEnabled').checked = !!p.voice_enabled;
+        }
+
+        function toggleProfileDetails() {
+            const form = document.getElementById('profileDetailsForm');
+            const chevron = document.getElementById('profileDetailsChevron');
+            if (!form || !chevron) return;
+
+            if (form.classList.contains('hidden')) {
+                form.classList.remove('hidden');
+                chevron.innerText = '▲';
+            } else {
+                form.classList.add('hidden');
+                chevron.innerText = '▼';
+            }
+        }
+
+        function prepareNewProfile() {
+            selectedProfileId = 'new';
+            const dropdown = document.getElementById('setupScoringProfile');
+            if (dropdown) {
+                let opt = dropdown.querySelector('option[value="new"]');
+                if (!opt) {
+                    opt = document.createElement('option');
+                    opt.value = 'new';
+                    opt.innerText = '--- Buat Profil Baru ---';
+                    dropdown.appendChild(opt);
+                }
+                dropdown.value = 'new';
+            }
+            document.getElementById('profNameInput').value = '';
+            document.getElementById('profSystemMode').value = 'classic';
+            document.getElementById('profTargetScore').value = '21';
+            document.getElementById('profIntervalPoint').value = '11';
+            document.getElementById('profHandOutEnabled').checked = true;
+            document.getElementById('profVoiceEnabled').checked = true;
+            document.getElementById('profNameInput').focus();
+        }
+
+        async function saveProfileChanges() {
+            const name = document.getElementById('profNameInput').value.trim();
+            if (!name) {
+                alert("Nama profil tidak boleh kosong!");
+                return;
+            }
+
+            const system_mode = document.getElementById('profSystemMode').value;
+            const target_score = parseInt(document.getElementById('profTargetScore').value);
+            const interval_point = parseInt(document.getElementById('profIntervalPoint').value);
+            const hand_out_enabled = document.getElementById('profHandOutEnabled').checked;
+            const voice_enabled = document.getElementById('profVoiceEnabled').checked;
+
+            const profileData = {
+                profile_name: name,
+                system_mode,
+                target_score,
+                interval_point,
+                hand_out_enabled,
+                voice_enabled
+            };
+
+            setSyncStatus(true);
+            try {
+                if (selectedProfileId === 'new') {
+                    const { data, error } = await supabaseClient
+                        .from('scoring_profiles')
+                        .insert([profileData])
+                        .select();
+                    if (error) throw error;
+                    alert("Profil baru berhasil dibuat!");
+                    selectedProfileId = data[0].id;
+                } else {
+                    const { error } = await supabaseClient
+                        .from('scoring_profiles')
+                        .update(profileData)
+                        .eq('id', selectedProfileId);
+                    if (error) throw error;
+                    alert("Profil berhasil diperbarui!");
+                }
+                await loadScoringProfiles();
+            } catch (err) {
+                alert("Gagal menyimpan profil: " + err.message);
+            } finally {
+                setSyncStatus(false);
+            }
+        }
+
+        async function deleteSelectedProfile() {
+            if (selectedProfileId === 'new') {
+                selectedProfileId = null;
+                await loadScoringProfiles();
+                return;
+            }
+
+            if (match && match.active && match.profileId === selectedProfileId) {
+                alert("Cegah penghapusan: Profil tersebut sedang digunakan dalam pertandingan aktif!");
+                return;
+            }
+
+            if (scoringProfilesList.length <= 1) {
+                alert("Gagal menghapus: Minimal harus ada 1 profil scoring di sistem!");
+                return;
+            }
+
+            if (!confirm("Apakah Anda yakin ingin menghapus profil scoring ini?")) return;
+
+            setSyncStatus(true);
+            try {
+                const { error } = await supabaseClient
+                    .from('scoring_profiles')
+                    .delete()
+                    .eq('id', selectedProfileId);
+                if (error) throw error;
+                alert("Profil berhasil dihapus!");
+                selectedProfileId = null;
+                await loadScoringProfiles();
+            } catch (err) {
+                alert("Gagal menghapus profil: " + err.message);
+            } finally {
+                setSyncStatus(false);
             }
         }
 
@@ -1976,11 +2242,15 @@
             const p1List = tA.includes('/') ? tA.split('/') : (tA.includes('&') ? tA.split('&') : [tA, ""]);
             const p2List = tB.includes('/') ? tB.split('/') : (tB.includes('&') ? tB.split('&') : [tB, ""]);
 
+            const profile = scoringProfilesList.find(p => p.id === selectedProfileId) || scoringProfilesList[0] || scoringSettings;
+
             match = {
-                active: true, category: cat, system: scoringSettings.system_mode === 'classic' ? 'classic15' : 'rally30', isSingle: isSingle,
+                active: true, category: cat, system: (profile.system_mode || 'classic') === 'classic' ? 'classic15' : 'rally30', isSingle: isSingle,
                 teamTop: { name: tA, players: p1List.map(s => s.trim()), score: 0 },
                 teamBottom: { name: tB, players: p2List.map(s => s.trim()), score: 0 },
-                servingSide: 'top', servePos: 'right', serverHand: 2, history: []
+                servingSide: 'top', servePos: 'right', serverHand: 2, history: [],
+                profileId: profile.id || null,
+                scoringSettings: { ...profile }
             };
 
             const sysText = match.system === 'classic15' ? 'Classic' : 'Rally Point';
@@ -2019,11 +2289,15 @@
             if (!t1Name || !t2Name || t1Name === t2Name) { alert("Pilih Tim valid & berbeda!"); return; }
             const labelKat = kat === 'Funmatch' ? '[FUNMATCH]' : document.getElementById('wasitSubGroup').value;
 
+            const profile = scoringProfilesList.find(p => p.id === selectedProfileId) || scoringProfilesList[0] || scoringSettings;
+
             match = {
-                active: true, category: labelKat, system: scoringSettings.system_mode === 'classic' ? 'classic15' : 'rally30', isSingle: tipe === 'Single',
+                active: true, category: labelKat, system: (profile.system_mode || 'classic') === 'classic' ? 'classic15' : 'rally30', isSingle: tipe === 'Single',
                 teamTop: { name: t1Name, players: p1List.map(s => s.trim()), score: 0 },
                 teamBottom: { name: t2Name, players: p2List.map(s => s.trim()), score: 0 },
-                servingSide: 'top', servePos: 'right', serverHand: 2, history: []
+                servingSide: 'top', servePos: 'right', serverHand: 2, history: [],
+                profileId: profile.id || null,
+                scoringSettings: { ...profile }
             };
 
             const sysText = match.system === 'classic15' ? 'Classic' : 'Rally Point';
@@ -2083,12 +2357,14 @@
         function addScore(sideWon) {
             match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos, sH: match.serverHand })));
 
-            const isRally = (match.system === 'rally30' || scoringSettings.system_mode === 'rally');
-            const targetScore = scoringSettings.target_score || 30;
-            const intervalPoint = scoringSettings.interval_point || 15;
-            const handOutEnabled = !match.isSingle && scoringSettings.hand_out_enabled;
+            const activeSettings = (match && match.scoringSettings) ? match.scoringSettings : scoringSettings;
+            const isRally = (match.system === 'rally30' || activeSettings.system_mode === 'rally');
+            const targetScore = activeSettings.target_score || 30;
+            const intervalPoint = activeSettings.interval_point || 15;
+            const handOutEnabled = !match.isSingle && activeSettings.hand_out_enabled;
 
             let announcedText = "";
+            let handTransitioned = false;
 
             if (isRally) {
                 if (sideWon === 'top') {
@@ -2139,6 +2415,9 @@
                         if (match.serverHand === 1) {
                             match.serverHand = 2;
                             announcedText = "Pemain kedua.";
+                            // Toggle serve position to other side of the same team
+                            match.servePos = (match.servePos === 'right' ? 'left' : 'right');
+                            handTransitioned = true;
                         } else {
                             // Service over, hand resets to 1
                             match.servingSide = sideWon;
@@ -2153,8 +2432,10 @@
                 }
             }
 
-            let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
-            match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+            if (!handTransitioned) {
+                let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
+                match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+            }
             updateCourtUI();
             logUmpire(`Skor: ${match.teamTop.score} - ${match.teamBottom.score}`);
 
@@ -2282,7 +2563,9 @@
             if (activeTabBtn) activeTabBtn.className = 'tab-active py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
         }
         function speakScore(text) {
-            if (!isVoiceEnabled) return;
+            const activeSettings = (match && match.scoringSettings) ? match.scoringSettings : scoringSettings;
+            const voiceEnabled = activeSettings.voice_enabled;
+            if (!voiceEnabled) return;
             if (!window.speechSynthesis) return;
 
             // Cancel any ongoing speaking
