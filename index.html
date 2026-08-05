@@ -2358,7 +2358,11 @@
             // SCORE PARITY CHECK (EVEN = RIGHT, ODD = LEFT)
             if (!handTransitioned) {
                 let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
-                match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+                if (!isRally && !match.isSingle && match.serverHand === 2) {
+                    match.servePos = (activeScore % 2 === 0) ? 'left' : 'right';
+                } else {
+                    match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+                }
             }
 
             updateCourtUI();
@@ -2429,18 +2433,51 @@
             }
 
             if (match.isSingle) {
-                const isTopEven = match.teamTop.score % 2 === 0;
-                const isBottomEven = match.teamBottom.score % 2 === 0;
-                document.getElementById('posTopRight').innerText = isTopEven ? (match.teamTop.players[0] || '-') : '';
-                document.getElementById('posTopLeft').innerText = !isTopEven ? (match.teamTop.players[0] || '-') : '';
-                document.getElementById('posBottomRight').innerText = isBottomEven ? (match.teamBottom.players[0] || '-') : '';
-                document.getElementById('posBottomLeft').innerText = !isBottomEven ? (match.teamBottom.players[0] || '-') : '';
+                const pTopName = match.teamTop.players[0] || '-';
+                const pBottomName = match.teamBottom.players[0] || '-';
+                document.getElementById('posTopRight').innerText = pTopName;
+                document.getElementById('posTopLeft').innerText = pTopName;
+                document.getElementById('posBottomRight').innerText = pBottomName;
+                document.getElementById('posBottomLeft').innerText = pBottomName;
             } else {
                 document.getElementById('posTopRight').innerText = match.teamTop.players[0] || '-';
                 document.getElementById('posTopLeft').innerText = match.teamTop.players[1] || '';
                 document.getElementById('posBottomRight').innerText = match.teamBottom.players[0] || '-';
                 document.getElementById('posBottomLeft').innerText = match.teamBottom.players[1] || '';
             }
+
+            // Determine Server and Receiver positions
+            const serverSide = match.servingSide;
+            const serverPos = match.servePos;
+            const receiverSide = (serverSide === 'top' ? 'bottom' : 'top');
+            const receiverPos = (serverPos === 'right' ? 'left' : 'right');
+
+            // Apply styling highlights
+            const quadrants = [
+                { id: 'posTopRight', side: 'top', pos: 'right' },
+                { id: 'posTopLeft', side: 'top', pos: 'left' },
+                { id: 'posBottomRight', side: 'bottom', pos: 'right' },
+                { id: 'posBottomLeft', side: 'bottom', pos: 'left' }
+            ];
+
+            quadrants.forEach(q => {
+                const el = document.getElementById(q.id);
+                if (!el) return;
+
+                // Base classes
+                let baseClasses = "text-[11px] px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer transition";
+
+                if (q.side === serverSide && q.pos === serverPos) {
+                    // Active Server -> Golden Highlight (Amber)
+                    el.className = `${baseClasses} bg-amber-500 text-slate-950 font-extrabold ring-2 ring-amber-300 shadow-md hover:bg-amber-400`;
+                } else if (q.side === receiverSide && q.pos === receiverPos) {
+                    // Active Receiver -> Blue Highlight
+                    el.className = `${baseClasses} bg-blue-600 text-white font-extrabold ring-2 ring-blue-300 shadow-md hover:bg-blue-500`;
+                } else {
+                    // Inactive (Partner in doubles, or inactive quadrant in singles)
+                    el.className = `${baseClasses} bg-slate-900/80 text-white/90 font-bold hover:bg-slate-700`;
+                }
+            });
 
             ['dotTopLeft', 'dotTopRight', 'dotBottomLeft', 'dotBottomRight'].forEach(d => document.getElementById(d).classList.add('hidden'));
             if (match.servingSide === 'top') { document.getElementById(match.servePos === 'right' ? 'dotTopRight' : 'dotTopLeft').classList.remove('hidden'); } 
@@ -2457,6 +2494,7 @@
                     wrapper.classList.remove('opacity-90');
                 }
             }
+            window.match = match;
         }
 
         // TABS & AUTH
