@@ -199,9 +199,6 @@
             <button onclick="checkPinAndSwitch('admin')" id="tab-admin" class="tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
                 <span>⚙️</span> Admin
             </button>
-            <button onclick="checkPinAndSwitch('settings')" id="tab-settings" class="tab-inactive py-3.5 text-sm whitespace-nowrap flex items-center gap-2">
-                <span>⚙️</span> Pengaturan Scoring
-            </button>
         </div>
     </div>
 
@@ -269,6 +266,13 @@
                                     <select id="schedFun2B" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-xs"></select>
                                 </div>
                             </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-slate-500 mb-1">Template Scoring</label>
+                            <select id="schedScoringProfile" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white font-semibold">
+                                <!-- Loaded dynamically -->
+                            </select>
                         </div>
 
                         <div>
@@ -630,13 +634,13 @@
                         <div id="courtWrapper" class="relative w-full court-bg rounded-2xl border-4 court-line shadow-inner p-1.5 overflow-hidden">
                             <div class="court-container">
                                 <div class="court-side">
-                                    <div onclick="setManualServer('top', 'left')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                    <div onclick="clickQuadrant('top', 'left', event)" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
                                         <span id="dotTopLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
-                                        <span id="posTopLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                                        <span id="posTopLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer hover:bg-slate-700 transition"></span>
                                     </div>
-                                    <div onclick="setManualServer('top', 'right')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                    <div onclick="clickQuadrant('top', 'right', event)" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
                                         <span id="dotTopRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
-                                        <span id="posTopRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                                        <span id="posTopRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer hover:bg-slate-700 transition"></span>
                                     </div>
                                 </div>
 
@@ -648,13 +652,13 @@
                                 </div>
 
                                 <div class="court-side">
-                                    <div onclick="setManualServer('bottom', 'left')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                    <div onclick="clickQuadrant('bottom', 'left', event)" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
                                         <span id="dotBottomLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
-                                        <span id="posBottomLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                                        <span id="posBottomLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer hover:bg-slate-700 transition"></span>
                                     </div>
-                                    <div onclick="setManualServer('bottom', 'right')" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
+                                    <div onclick="clickQuadrant('bottom', 'right', event)" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
                                         <span id="dotBottomRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
-                                        <span id="posBottomRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full"></span>
+                                        <span id="posBottomRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer hover:bg-slate-700 transition"></span>
                                     </div>
                                 </div>
                             </div>
@@ -855,78 +859,6 @@
             </div>
         </div>
 
-        <!-- ========================================== -->
-        <!-- TAB 6: PENGATURAN SCORING                  -->
-        <!-- ========================================== -->
-        <div id="view-settings" class="hidden space-y-6 max-w-xl mx-auto">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <div class="border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
-                    <span class="text-2xl">⚙️</span>
-                    <div>
-                        <h3 class="font-extrabold text-base text-tiketDark">Pengaturan Scoring Tersentralisasi</h3>
-                        <p class="text-xs text-slate-500">Seluruh HP / Laptop pengadil akan ter-sync secara instan via Supabase.</p>
-                    </div>
-                </div>
-
-                <form id="settingsForm" onsubmit="saveScoringSettings(event)" class="space-y-4 text-xs font-semibold">
-                    <!-- System Mode -->
-                    <div>
-                        <label class="block text-slate-500 mb-1.5">Sistem Skor (Mode)</label>
-                        <div class="flex gap-4">
-                            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
-                                <input type="radio" name="system_mode" value="classic" class="w-4 h-4 text-tiketBlue focus:ring-tiketBlue"> Classic (Service Over)
-                            </label>
-                            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
-                                <input type="radio" name="system_mode" value="rally" class="w-4 h-4 text-tiketBlue focus:ring-tiketBlue"> Rally Point
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Target Score -->
-                    <div>
-                        <label class="block text-slate-500 mb-1">Target Poin Selesai</label>
-                        <select id="setTargetScore" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white font-bold text-slate-700">
-                            <option value="15">15 Poin</option>
-                            <option value="21">21 Poin</option>
-                            <option value="30">30 Poin</option>
-                        </select>
-                    </div>
-
-                    <!-- Interval Point -->
-                    <div>
-                        <label class="block text-slate-500 mb-1">Poin Interval (Tukar Tempat Otomatis)</label>
-                        <select id="setIntervalPoint" class="w-full border border-slate-300 rounded-xl p-2.5 outline-none focus:border-tiketBlue bg-white font-bold text-slate-700">
-                            <option value="11">11 Poin</option>
-                            <option value="15">15 Poin</option>
-                            <option value="0">0 (Tanpa Interval)</option>
-                        </select>
-                    </div>
-
-                    <!-- Hand Out Enabled (Double Classic Only) -->
-                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
-                        <div>
-                            <label class="block text-slate-700 font-bold mb-0.5">Hand Out Ganda (Pemain ke-2)</label>
-                            <p class="text-[10px] text-slate-400 font-normal">Hanya berlaku di mode Classic untuk partai Ganda.</p>
-                        </div>
-                        <input type="checkbox" id="setHandOutEnabled" class="w-5 h-5 rounded border-slate-300 text-tiketBlue focus:ring-tiketBlue cursor-pointer">
-                    </div>
-
-                    <!-- Voice Enabled -->
-                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
-                        <div>
-                            <label class="block text-slate-700 font-bold mb-0.5">Suara Wasit Otomatis (Web Speech API)</label>
-                            <p class="text-[10px] text-slate-400 font-normal">Umumkan skor dalam Bahasa Indonesia setelah poin bertambah.</p>
-                        </div>
-                        <input type="checkbox" id="setVoiceEnabled" class="w-5 h-5 rounded border-slate-300 text-tiketBlue focus:ring-tiketBlue cursor-pointer">
-                    </div>
-
-                    <!-- Submit Button -->
-                    <button type="submit" id="btnSaveSettings" class="w-full bg-tiketBlue text-white font-extrabold py-3.5 rounded-xl shadow-md hover:bg-blue-700 transition text-sm">
-                        💾 Simpan Pengaturan
-                    </button>
-                </form>
-            </div>
-        </div>
 
         <!-- ========================================== -->
         <!-- TAB 5: ADMIN & TURNAMEN BARU               -->
@@ -1231,47 +1163,6 @@
             }
         }
 
-        async function saveScoringSettings(e) {
-            e.preventDefault();
-            if (!isAdminAuthenticated) { checkPinAndSwitch('settings'); return; }
-
-            const btn = document.getElementById('btnSaveSettings');
-            btn.innerText = "⏳ Menyimpan..."; btn.disabled = true;
-
-            const systemRadios = document.getElementsByName('system_mode');
-            let system_mode = 'classic';
-            for (let r of systemRadios) {
-                if (r.checked) system_mode = r.value;
-            }
-
-            const target_score = parseInt(document.getElementById('setTargetScore').value);
-            const interval_point = parseInt(document.getElementById('setIntervalPoint').value);
-            const hand_out_enabled = document.getElementById('setHandOutEnabled').checked;
-            const voice_enabled = document.getElementById('setVoiceEnabled').checked;
-
-            const updatedData = {
-                id: 'default',
-                system_mode,
-                target_score,
-                interval_point,
-                hand_out_enabled,
-                voice_enabled
-            };
-
-            setSyncStatus(true);
-            const { error } = await supabaseClient.from('app_settings').upsert(updatedData);
-            setSyncStatus(false);
-
-            btn.innerText = "💾 Simpan Pengaturan"; btn.disabled = false;
-
-            if (error) {
-                alert("Gagal menyimpan pengaturan: " + error.message);
-            } else {
-                scoringSettings = updatedData;
-                isVoiceEnabled = scoringSettings.voice_enabled;
-                alert("Pengaturan scoring berhasil disimpan!");
-            }
-        }
 
         // SCORING PROFILES (CRUD)
         let scoringProfilesList = [];
@@ -1293,27 +1184,39 @@
 
         function populateProfileDropdown() {
             const dropdown = document.getElementById('setupScoringProfile');
-            if (!dropdown) return;
-            dropdown.innerHTML = '';
-
-            if (scoringProfilesList.length === 0) {
-                dropdown.innerHTML = '<option value="">(Belum Ada Profil)</option>';
-                return;
+            if (dropdown) {
+                dropdown.innerHTML = '';
+                if (scoringProfilesList.length === 0) {
+                    dropdown.innerHTML = '<option value="">(Belum Ada Profil)</option>';
+                } else {
+                    scoringProfilesList.forEach(p => {
+                        const option = document.createElement('option');
+                        option.value = p.id;
+                        option.innerText = p.profile_name;
+                        dropdown.appendChild(option);
+                    });
+                    if (!selectedProfileId && scoringProfilesList.length > 0) {
+                        selectedProfileId = scoringProfilesList[0].id;
+                    }
+                    dropdown.value = selectedProfileId;
+                    applySelectedProfileToForm();
+                }
             }
 
-            scoringProfilesList.forEach(p => {
-                const option = document.createElement('option');
-                option.value = p.id;
-                option.innerText = p.profile_name;
-                dropdown.appendChild(option);
-            });
-
-            if (!selectedProfileId && scoringProfilesList.length > 0) {
-                selectedProfileId = scoringProfilesList[0].id;
+            const schedDropdown = document.getElementById('schedScoringProfile');
+            if (schedDropdown) {
+                schedDropdown.innerHTML = '';
+                if (scoringProfilesList.length === 0) {
+                    schedDropdown.innerHTML = '<option value="">(Belum Ada Profil)</option>';
+                } else {
+                    scoringProfilesList.forEach(p => {
+                        const option = document.createElement('option');
+                        option.value = p.id;
+                        option.innerText = p.profile_name;
+                        schedDropdown.appendChild(option);
+                    });
+                }
             }
-
-            dropdown.value = selectedProfileId;
-            applySelectedProfileToForm();
         }
 
         function onProfileSelectChange() {
@@ -1513,10 +1416,11 @@
             const f2A = document.getElementById('schedFun2A').value;
             const f2B = document.getElementById('schedFun2B').value;
             const time = document.getElementById('schedTime').value || 'Segera';
+            const scoringProfileId = document.getElementById('schedScoringProfile') ? document.getElementById('schedScoringProfile').value : '';
 
             if (!isAdminAuthenticated) {
                 pendingAction = async () => {
-                    await submitScheduleData({ kat, tipe, subGrp, t1, t2, f1A, f1B, f2A, f2B, time });
+                    await submitScheduleData({ kat, tipe, subGrp, t1, t2, f1A, f1B, f2A, f2B, time, scoringProfileId });
                     document.getElementById('schedTime').value = '';
                 };
                 pendingTab = null;
@@ -1525,7 +1429,7 @@
                 return;
             }
 
-            await submitScheduleData({ kat, tipe, subGrp, t1, t2, f1A, f1B, f2A, f2B, time });
+            await submitScheduleData({ kat, tipe, subGrp, t1, t2, f1A, f1B, f2A, f2B, time, scoringProfileId });
             document.getElementById('schedTime').value = '';
         }
 
@@ -1541,7 +1445,10 @@
 
             if (!t1Name || !t2Name || t1Name === t2Name) { alert("Pilih Tim 1 & Tim 2 yang valid & berbeda!"); return; }
 
-            const labelKat = data.kat === 'Funmatch' ? '[FUNMATCH]' : data.subGrp;
+            let labelKat = data.kat === 'Funmatch' ? '[FUNMATCH]' : data.subGrp;
+            if (data.scoringProfileId) {
+                labelKat = `${labelKat}::${data.scoringProfileId}`;
+            }
 
             await supabaseClient.from('schedules').insert([{
                 tournament_id: activeTournament.id, time_slot: data.time, category: labelKat, team_a: t1Name, team_b: t2Name
@@ -1830,17 +1737,22 @@
                 body.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-400">Antrean kosong.</td></tr>`;
                 return;
             }
-            body.innerHTML = schedules.map(s => `
+            body.innerHTML = schedules.map(s => {
+                const parts = s.category ? s.category.split('::') : [];
+                const catName = parts[0] || '';
+
+                return `
                 <tr class="hover:bg-slate-50 border-b border-slate-50 last:border-0">
                     <td class="py-2.5 font-bold text-amber-500">${s.time_slot}</td>
-                    <td class="py-2.5"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-bold">${s.category}</span></td>
+                    <td class="py-2.5"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-bold">${catName}</span></td>
                     <td class="py-2.5 font-semibold">${s.team_a} <span class="text-slate-400">vs</span> ${s.team_b}</td>
                     <td class="py-2.5 text-center flex gap-1">
                         <button onclick="playSchedule('${s.category}', '${s.team_a}', '${s.team_b}')" class="bg-tiketBlue text-white text-[10px] px-2.5 py-1 rounded-lg font-bold shadow">⚡ Play</button>
                         <button onclick="deleteSchedule('${s.id}')" class="text-rose-500 hover:text-rose-700 px-1 font-bold">✕</button>
                     </td>
                 </tr>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function renderHistory() {
@@ -2204,14 +2116,19 @@
         // WASIT PLAY ENGINE
         function playSchedule(cat, tA, tB) {
             checkPinAndSwitch('wasit');
-            const isSingle = !cat.includes("Ganda") && !cat.includes("FUNMATCH");
+
+            const parts = cat ? cat.split('::') : [];
+            const actualCat = parts[0] || cat || '';
+            const profileId = parts[1] || '';
+
+            const isSingle = !actualCat.includes("Ganda") && !actualCat.includes("FUNMATCH");
             const p1List = tA.includes('/') ? tA.split('/') : (tA.includes('&') ? tA.split('&') : [tA, ""]);
             const p2List = tB.includes('/') ? tB.split('/') : (tB.includes('&') ? tB.split('&') : [tB, ""]);
 
-            const profile = scoringProfilesList.find(p => p.id === selectedProfileId) || scoringProfilesList[0] || scoringSettings;
+            const profile = scoringProfilesList.find(p => p.id === profileId) || scoringProfilesList.find(p => p.id === selectedProfileId) || scoringProfilesList[0] || scoringSettings;
 
             match = {
-                active: true, category: cat, system: (profile.system_mode || 'classic') === 'classic' ? 'classic15' : 'rally30', isSingle: isSingle,
+                active: true, category: actualCat, system: (profile.system_mode || 'classic') === 'classic' ? 'classic15' : 'rally30', isSingle: isSingle,
                 teamTop: { name: tA, players: p1List.map(s => s.trim()), score: 0 },
                 teamBottom: { name: tB, players: p2List.map(s => s.trim()), score: 0 },
                 servingSide: 'top', servePos: 'right', serverHand: 2, history: [],
@@ -2281,9 +2198,36 @@
             enterFullscreenMode();
         }
 
-        function setManualServer(side, pos) {
-            match.servingSide = side; match.servePos = pos;
+        function clickQuadrant(side, pos, event) {
+            if (!match || !match.active) return;
+            if (match.history && match.history.length > 0) return; // Locked!
+
+            if (event && event.target && (event.target.id.startsWith('pos') || event.target.closest('[id^="pos"]'))) {
+                if (!match.isSingle) {
+                    if (side === 'top') {
+                        let t = match.teamTop.players[0];
+                        match.teamTop.players[0] = match.teamTop.players[1];
+                        match.teamTop.players[1] = t;
+                        logUmpire(`🔄 Posisi pemain ${match.teamTop.name} ditukar.`);
+                    } else {
+                        let t = match.teamBottom.players[0];
+                        match.teamBottom.players[0] = match.teamBottom.players[1];
+                        match.teamBottom.players[1] = t;
+                        logUmpire(`🔄 Posisi pemain ${match.teamBottom.name} ditukar.`);
+                    }
+                    updateCourtUI();
+                }
+                return;
+            }
+
+            match.servingSide = side;
+            match.servePos = pos;
+            logUmpire(`🏸 Servis pertama: ${side === 'top' ? match.teamTop.name : match.teamBottom.name} (${pos === 'right' ? 'Kanan' : 'Kiri'})`);
             updateCourtUI();
+        }
+
+        function setManualServer(side, pos) {
+            clickQuadrant(side, pos, null);
         }
 
         function swapCourtSides() {
@@ -2311,8 +2255,9 @@
         }
 
         function pindahBolaManual() {
-            match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos })));
+            match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos, sH: match.serverHand })));
             match.servingSide = match.servingSide === 'top' ? 'bottom' : 'top';
+            match.serverHand = 1; // Service Over resets to Hand 1
             let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
             match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
             updateCourtUI();
@@ -2321,7 +2266,14 @@
         }
 
         function addScore(sideWon) {
-            match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos, sH: match.serverHand })));
+            // DEEP CLONE SNAPSHOT FOR UNDO INTEGRITY
+            match.history.push(JSON.parse(JSON.stringify({
+                tT: match.teamTop,
+                tB: match.teamBottom,
+                sS: match.servingSide,
+                sP: match.servePos,
+                sH: match.serverHand
+            })));
 
             const activeSettings = (match && match.scoringSettings) ? match.scoringSettings : scoringSettings;
             const isRally = (match.system === 'rally30' || activeSettings.system_mode === 'rally');
@@ -2333,31 +2285,38 @@
             let handTransitioned = false;
 
             if (isRally) {
+                // RALLY POINT SCORING SYSTEM
                 if (sideWon === 'top') {
                     match.teamTop.score++;
                     if (match.servingSide === 'top') {
+                        // Serving side wins rally -> Swap players
                         if (!match.isSingle) {
                             let t = match.teamTop.players[0];
                             match.teamTop.players[0] = match.teamTop.players[1];
                             match.teamTop.players[1] = t;
                         }
                     } else {
+                        // Receiving side wins rally -> Service Over (No player swap)
                         match.servingSide = 'top';
                     }
                 } else {
                     match.teamBottom.score++;
                     if (match.servingSide === 'bottom') {
+                        // Serving side wins rally -> Swap players
                         if (!match.isSingle) {
                             let t = match.teamBottom.players[0];
                             match.teamBottom.players[0] = match.teamBottom.players[1];
                             match.teamBottom.players[1] = t;
                         }
                     } else {
+                        // Receiving side wins rally -> Service Over (No player swap)
                         match.servingSide = 'bottom';
                     }
                 }
             } else {
+                // CLASSIC POINT SCORING SYSTEM (SERVICE OVER + HAND OUT)
                 if (sideWon === match.servingSide) {
+                    // Serving side wins rally -> Gains +1 Point & Swaps players
                     if (sideWon === 'top') {
                         match.teamTop.score++;
                         if (!match.isSingle) {
@@ -2374,36 +2333,44 @@
                         }
                     }
                 } else {
+                    // Receiving side wins rally -> No points scored
                     if (handOutEnabled) {
                         if (match.serverHand === 1) {
+                            // Hand 1 Gagal: Transition to Hand 2 of same side
                             match.serverHand = 2;
                             announcedText = "Pemain kedua.";
                             match.servePos = (match.servePos === 'right' ? 'left' : 'right');
                             handTransitioned = true;
                         } else {
+                            // Hand 2 Gagal: Pindah Bola / Service Over to opponent
                             match.servingSide = sideWon;
                             match.serverHand = 1;
                             announcedText = "Pindah bola.";
                         }
                     } else {
+                        // Service Over immediately in singles or if handout is disabled
                         match.servingSide = sideWon;
                         announcedText = "Pindah bola.";
                     }
                 }
             }
 
+            // SCORE PARITY CHECK (EVEN = RIGHT, ODD = LEFT)
             if (!handTransitioned) {
                 let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
                 match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
             }
+
             updateCourtUI();
             logUmpire(`Skor: ${match.teamTop.score} - ${match.teamBottom.score}`);
 
+            // TARGET SCORE END CHECK
             if (match.teamTop.score >= targetScore || match.teamBottom.score >= targetScore) {
                 saveMatchResult();
                 return;
             }
 
+            // INTERVAL CHECK
             if (intervalPoint > 0 && (match.teamTop.score === intervalPoint || match.teamBottom.score === intervalPoint)) {
                 const alreadyHadInterval = match.history.some(h => h.tT.score === intervalPoint || h.tB.score === intervalPoint);
                 if (!alreadyHadInterval) {
@@ -2413,6 +2380,7 @@
                 }
             }
 
+            // VOICE REF RULES ANNOUNCEMENTS
             if (announcedText) {
                 speakScore(announcedText + " " + getServingFirstAnnouncement());
             } else {
@@ -2477,6 +2445,18 @@
             ['dotTopLeft', 'dotTopRight', 'dotBottomLeft', 'dotBottomRight'].forEach(d => document.getElementById(d).classList.add('hidden'));
             if (match.servingSide === 'top') { document.getElementById(match.servePos === 'right' ? 'dotTopRight' : 'dotTopLeft').classList.remove('hidden'); } 
             else { document.getElementById(match.servePos === 'right' ? 'dotBottomRight' : 'dotBottomLeft').classList.remove('hidden'); }
+
+            // Handle hybrid lock
+            const wrapper = document.getElementById('courtWrapper');
+            if (wrapper) {
+                if (match && match.history && match.history.length > 0) {
+                    wrapper.style.pointerEvents = 'none';
+                    wrapper.classList.add('opacity-90');
+                } else {
+                    wrapper.style.pointerEvents = 'auto';
+                    wrapper.classList.remove('opacity-90');
+                }
+            }
         }
 
         // TABS & AUTH
@@ -2505,7 +2485,7 @@
             pendingAction = null;
         }
         function switchTab(tab) {
-            ['wasit', 'jadwal', 'klasemen', 'pemain', 'admin', 'settings'].forEach(t => {
+            ['wasit', 'jadwal', 'klasemen', 'pemain', 'admin'].forEach(t => {
                 const view = document.getElementById(`view-${t}`);
                 const tabBtn = document.getElementById(`tab-${t}`);
                 if (view) view.classList.add('hidden');
