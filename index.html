@@ -1020,6 +1020,48 @@
             teamBottom: { name: '', players: [], score: 0 },
             servingSide: 'top', servePos: 'right', serverHand: 2, history: []
         };
+        let wakeLock = null;
+
+        async function requestWakeLock() {
+            if (!('wakeLock' in navigator)) {
+                console.warn("Screen Wake Lock tidak didukung oleh browser ini.");
+                return;
+            }
+            if (wakeLock !== null) return;
+            try {
+                wakeLock = await navigator.wakeLock.request('screen');
+                console.log("🔒 Screen Wake Lock diaktifkan.");
+                wakeLock.addEventListener('release', () => {
+                    console.log("🔓 Screen Wake Lock dilepaskan.");
+                    wakeLock = null;
+                });
+            } catch (err) {
+                console.error("Gagal meminta Screen Wake Lock:", err);
+            }
+        }
+
+        async function releaseWakeLock() {
+            if (wakeLock !== null) {
+                try {
+                    await wakeLock.release();
+                    console.log("🔓 Screen Wake Lock dilepaskan secara manual.");
+                } catch (err) {
+                    console.error("Gagal melepaskan Screen Wake Lock:", err);
+                }
+                wakeLock = null;
+            }
+        }
+
+        // Auto-Re-request Wake Lock on visibility change
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && match && match.active) {
+                const wasitView = document.getElementById('view-wasit');
+                const isWasitTabActive = wasitView && !wasitView.classList.contains('hidden');
+                if (isWasitTabActive) {
+                    await requestWakeLock();
+                }
+            }
+        });
 
         // 3. Init Aplikasi
         document.addEventListener('DOMContentLoaded', async () => {
@@ -1476,6 +1518,8 @@
             }]);
             
             speakScore(`Pertandingan selesai. Dimenangkan oleh ${winner}.`);
+            match.active = false;
+            releaseWakeLock();
             exitFullscreenMode();
             alert("Hasil Laga tersimpan ke Database!");
             switchTab('jadwal');
@@ -2136,6 +2180,8 @@
                 scoringSettings: { ...profile }
             };
 
+            requestWakeLock();
+
             const sysText = match.system === 'classic15' ? 'Classic' : 'Rally Point';
             document.getElementById('sysBadge').innerText = sysText;
             document.getElementById('sysBadge-fs').innerText = sysText;
@@ -2182,6 +2228,8 @@
                 profileId: profile.id || null,
                 scoringSettings: { ...profile }
             };
+
+            requestWakeLock();
 
             const sysText = match.system === 'classic15' ? 'Classic' : 'Rally Point';
             document.getElementById('sysBadge').innerText = sysText;
@@ -2255,11 +2303,21 @@
         }
 
         function pindahBolaManual() {
+            // DEEP CLONE SNAPSHOT FOR UNDO INTEGRITY
             match.history.push(JSON.parse(JSON.stringify({ tT: match.teamTop, tB: match.teamBottom, sS: match.servingSide, sP: match.servePos, sH: match.serverHand })));
             match.servingSide = match.servingSide === 'top' ? 'bottom' : 'top';
             match.serverHand = 1; // Service Over resets to Hand 1
-            let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
-            match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+
+            const activeSettings = (match && match.scoringSettings) ? match.scoringSettings : scoringSettings;
+            const isRally = (match.system === 'rally30' || activeSettings.system_mode === 'rally');
+
+            if (isRally) {
+                let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
+                match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+            } else {
+                match.servePos = 'right'; // Servis SELALU dimulai dari pemain yang berdiri di kuadran KANAN pada mode Classic
+            }
+
             updateCourtUI();
             logUmpire("🔄 Pindah bola.");
             speakScore("Pindah bola. " + getServingFirstAnnouncement());
@@ -2278,12 +2336,18 @@
             const activeSettings = (match && match.scoringSettings) ? match.scoringSettings : scoringSettings;
             const isRally = (match.system === 'rally30' || activeSettings.system_mode === 'rally');
             const targetScore = activeSettings.target_score || 30;
-            const intervalPoint = activeSettings.interval_point || 15;
+            let intervalPoint = activeSettings.interval_point;
+            if (!intervalPoint || intervalPoint >= targetScore) {
+                if (targetScore === 11) intervalPoint = 6;
+                else if (targetScore === 15) intervalPoint = 8;
+                else if (targetScore === 21) intervalPoint = 11;
+                else if (targetScore === 30) intervalPoint = 15;
+                else intervalPoint = Math.ceil(targetScore / 2);
+            }
             const handOutEnabled = !match.isSingle && activeSettings.hand_out_enabled;
 
             let announcedText = "";
             let isPindahBola = false;
-            let isPemainKedua = false;
 
             if (isRally) {
                 // RALLY POINT SCORING SYSTEM
@@ -2316,6 +2380,17 @@
                         match.servingSide = 'bottom';
                     }
                 }
+
+                if (isPindahBola) {
+                    // Saat Pindah Bola: Posisi servis DIHITUNG MUTLAK DARI PARITAS SKOR tim yang baru mendapatkan bola
+                    let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
+                    match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+                } else {
+                    // Menang poin saat servis -> Pasangan bertukar posisi Kanan <-> Kiri
+                    let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
+                    match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+                }
+
             } else {
                 // CLASSIC POINT SCORING SYSTEM (SERVICE OVER + HAND OUT)
                 if (sideWon === match.servingSide) {
@@ -2336,7 +2411,8 @@
                         }
                     }
 
-                    // "Untuk serverHand = 2, pastikan indikator servePos BERBALIKAN / TOGGLE"
+                    // Menang Poin Saat Servis: Pasangan pemegang servis bertukar posisi Kanan ↔ Kiri saat +1 poin.
+                    // Pada serverHand = 2, servePos wajib TOGGLE/BERBALIKAN mengikuti pergerakan pemain kedua.
                     if (!match.isSingle && handOutEnabled && match.serverHand === 2) {
                         match.servePos = (match.servePos === 'right' ? 'left' : 'right');
                     } else {
@@ -2352,12 +2428,12 @@
                             match.serverHand = 2;
                             announcedText = "Pemain kedua.";
                             match.servePos = (match.servePos === 'right' ? 'left' : 'right'); // Toggle servePos to partner's side
-                            isPemainKedua = true;
                         } else {
                             // Hand 2 Gagal: Pindah Bola / Service Over to opponent
                             isPindahBola = true;
                             match.servingSide = sideWon;
                             match.serverHand = 1;
+                            match.servePos = 'right'; // Servis SELALU dimulai dari pemain yang sedang berdiri di kuadran KANAN
                             announcedText = "Pindah bola.";
                         }
                     } else {
@@ -2365,23 +2441,10 @@
                         isPindahBola = true;
                         match.servingSide = sideWon;
                         match.serverHand = 1;
+                        match.servePos = 'right'; // Servis SELALU dimulai dari pemain yang sedang berdiri di kuadran KANAN
                         announcedText = "Pindah bola.";
                     }
                 }
-            }
-
-            // Determine servePos for Pindah Bola or standard Rally score updates
-            if (isPindahBola) {
-                // "Saat terjadi Pindah Bola, posisi berdiri kedua pemain TIDAK BOLEH bertukar tempat."
-                // "Hitung paritas skor milik tim yang baru mendapatkan bola (activeTeamScore):"
-                // "Jika even -> servePos = 'right', odd -> servePos = 'left'"
-                let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
-                match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
-                match.serverHand = 1; // Set serverHand = 1 (siklus normal)
-            } else if (isRally) {
-                // If it's Rally mode and not Pindah Bola (meaning serving side won the point)
-                let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
-                match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
             }
 
             updateCourtUI();
@@ -2443,7 +2506,7 @@
             document.getElementById('serveIndB-fs').className = match.servingSide === 'bottom' ? "w-3.5 h-3.5 rounded-full bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse" : "hidden";
 
             // Update Bola 1 / Bola 2 Badge Visibility and Text
-            const showHandBadge = (match.system === 'classic15') && (!match.isSingle);
+            const showHandBadge = (match.system === 'classic15' || match.system === 'classic30' || (match.scoringSettings && match.scoringSettings.system_mode === 'classic')) && (!match.isSingle);
             const handText = match.serverHand === 1 ? "Bola Ke-1" : "Bola Ke-2";
 
             const badgeA = document.getElementById('handBadgeA');
@@ -2535,16 +2598,16 @@
                 const baseParentClasses = "flex-1 border-2 rounded-lg relative flex items-center justify-center p-1 cursor-pointer active:scale-95 transition";
 
                 if (q.side === serverSide && q.pos === serverPos) {
-                    // Active Server -> Utama (Clasess background highlight bg-white/30 or other high contrast clearly)
-                    el.className = `${baseClasses} bg-white/30 text-white font-extrabold ring-2 ring-white/50 shadow-md hover:bg-white/40`;
+                    // Active Server -> High Contrast Gold/Amber Highlight
+                    el.className = `${baseClasses} bg-amber-500 text-slate-950 font-extrabold ring-2 ring-amber-300 shadow-md hover:bg-amber-400`;
                     if (parent) {
-                        parent.className = `${baseParentClasses} bg-white/20 border-white shadow-[0_0_15px_rgba(255,255,255,0.4)]`;
+                        parent.className = `${baseParentClasses} bg-amber-500/30 border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.6)]`;
                     }
                 } else if (q.side === receiverSide && q.pos === receiverPos) {
-                    // Active Receiver -> Subtil/Thin diagonal highlight (bg-white/10 or subtle)
-                    el.className = `${baseClasses} bg-white/10 text-white/80 border border-white/20 font-bold hover:bg-white/20`;
+                    // Active Receiver -> Subtle Diagonal Highlight
+                    el.className = `${baseClasses} bg-blue-600/30 text-white border border-blue-400/40 font-bold hover:bg-blue-600/40`;
                     if (parent) {
-                        parent.className = `${baseParentClasses} bg-white/5 border-white/30 shadow-[0_0_10px_rgba(255,255,255,0.15)]`;
+                        parent.className = `${baseParentClasses} bg-blue-500/20 border-blue-400/50 shadow-[0_0_12px_rgba(59,130,246,0.4)]`;
                     }
                 } else {
                     // Inactive (Partner in doubles, or inactive quadrant in singles)
@@ -2605,6 +2668,12 @@
             const activeTabBtn = document.getElementById(`tab-${tab}`);
             if (activeView) activeView.classList.remove('hidden');
             if (activeTabBtn) activeTabBtn.className = 'tab-active py-3.5 text-sm whitespace-nowrap flex items-center gap-2';
+
+            if (tab === 'wasit' && match && match.active) {
+                requestWakeLock();
+            } else {
+                releaseWakeLock();
+            }
         }
         function speakScore(text) {
             const activeSettings = (match && match.scoringSettings) ? match.scoringSettings : scoringSettings;
