@@ -2282,41 +2282,44 @@
             const handOutEnabled = !match.isSingle && activeSettings.hand_out_enabled;
 
             let announcedText = "";
-            let handTransitioned = false;
+            let isPindahBola = false;
+            let isPemainKedua = false;
 
             if (isRally) {
                 // RALLY POINT SCORING SYSTEM
                 if (sideWon === 'top') {
                     match.teamTop.score++;
                     if (match.servingSide === 'top') {
-                        // Serving side wins rally -> Swap players
+                        // Serving side wins rally -> Swap players on serving side
                         if (!match.isSingle) {
                             let t = match.teamTop.players[0];
                             match.teamTop.players[0] = match.teamTop.players[1];
                             match.teamTop.players[1] = t;
                         }
                     } else {
-                        // Receiving side wins rally -> Service Over (No player swap)
+                        // Receiving side wins rally -> Service Over (Pindah Bola)
+                        isPindahBola = true;
                         match.servingSide = 'top';
                     }
                 } else {
                     match.teamBottom.score++;
                     if (match.servingSide === 'bottom') {
-                        // Serving side wins rally -> Swap players
+                        // Serving side wins rally -> Swap players on serving side
                         if (!match.isSingle) {
                             let t = match.teamBottom.players[0];
                             match.teamBottom.players[0] = match.teamBottom.players[1];
                             match.teamBottom.players[1] = t;
                         }
                     } else {
-                        // Receiving side wins rally -> Service Over (No player swap)
+                        // Receiving side wins rally -> Service Over (Pindah Bola)
+                        isPindahBola = true;
                         match.servingSide = 'bottom';
                     }
                 }
             } else {
                 // CLASSIC POINT SCORING SYSTEM (SERVICE OVER + HAND OUT)
                 if (sideWon === match.servingSide) {
-                    // Serving side wins rally -> Gains +1 Point & Swaps players
+                    // Serving side wins rally -> Gains +1 Point & Swaps players on serving side
                     if (sideWon === 'top') {
                         match.teamTop.score++;
                         if (!match.isSingle) {
@@ -2332,37 +2335,53 @@
                             match.teamBottom.players[1] = t;
                         }
                     }
+
+                    // "Untuk serverHand = 2, pastikan indikator servePos BERBALIKAN / TOGGLE"
+                    if (!match.isSingle && handOutEnabled && match.serverHand === 2) {
+                        match.servePos = (match.servePos === 'right' ? 'left' : 'right');
+                    } else {
+                        // Standard parity for serverHand = 1, singles, or if handout is disabled
+                        let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
+                        match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+                    }
                 } else {
                     // Receiving side wins rally -> No points scored
                     if (handOutEnabled) {
                         if (match.serverHand === 1) {
-                            // Hand 1 Gagal: Transition to Hand 2 of same side
+                            // Hand 1 Gagal: Transition to Hand 2 of same side (Pemain kedua)
                             match.serverHand = 2;
                             announcedText = "Pemain kedua.";
-                            match.servePos = (match.servePos === 'right' ? 'left' : 'right');
-                            handTransitioned = true;
+                            match.servePos = (match.servePos === 'right' ? 'left' : 'right'); // Toggle servePos to partner's side
+                            isPemainKedua = true;
                         } else {
                             // Hand 2 Gagal: Pindah Bola / Service Over to opponent
+                            isPindahBola = true;
                             match.servingSide = sideWon;
                             match.serverHand = 1;
                             announcedText = "Pindah bola.";
                         }
                     } else {
                         // Service Over immediately in singles or if handout is disabled
+                        isPindahBola = true;
                         match.servingSide = sideWon;
+                        match.serverHand = 1;
                         announcedText = "Pindah bola.";
                     }
                 }
             }
 
-            // SCORE PARITY CHECK (EVEN = RIGHT, ODD = LEFT)
-            if (!handTransitioned) {
+            // Determine servePos for Pindah Bola or standard Rally score updates
+            if (isPindahBola) {
+                // "Saat terjadi Pindah Bola, posisi berdiri kedua pemain TIDAK BOLEH bertukar tempat."
+                // "Hitung paritas skor milik tim yang baru mendapatkan bola (activeTeamScore):"
+                // "Jika even -> servePos = 'right', odd -> servePos = 'left'"
                 let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
-                if (!isRally && !match.isSingle && match.serverHand === 2) {
-                    match.servePos = (activeScore % 2 === 0) ? 'left' : 'right';
-                } else {
-                    match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
-                }
+                match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
+                match.serverHand = 1; // Set serverHand = 1 (siklus normal)
+            } else if (isRally) {
+                // If it's Rally mode and not Pindah Bola (meaning serving side won the point)
+                let activeScore = match.servingSide === 'top' ? match.teamTop.score : match.teamBottom.score;
+                match.servePos = (activeScore % 2 === 0) ? 'right' : 'left';
             }
 
             updateCourtUI();
@@ -2454,44 +2473,63 @@
 
             // Apply styling highlights
             const quadrants = [
-                { id: 'posTopRight', side: 'top', pos: 'right' },
-                { id: 'posTopLeft', side: 'top', pos: 'left' },
-                { id: 'posBottomRight', side: 'bottom', pos: 'right' },
-                { id: 'posBottomLeft', side: 'bottom', pos: 'left' }
+                { id: 'posTopRight', side: 'top', pos: 'right', dotId: 'dotTopRight' },
+                { id: 'posTopLeft', side: 'top', pos: 'left', dotId: 'dotTopLeft' },
+                { id: 'posBottomRight', side: 'bottom', pos: 'right', dotId: 'dotBottomRight' },
+                { id: 'posBottomLeft', side: 'bottom', pos: 'left', dotId: 'dotBottomLeft' }
             ];
 
             quadrants.forEach(q => {
                 const el = document.getElementById(q.id);
                 if (!el) return;
 
+                const parent = el.parentElement;
+                const dot = document.getElementById(q.dotId);
+
                 // Base classes
-                let baseClasses = "text-[11px] px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer transition";
+                const baseClasses = "text-[11px] px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer transition";
+                const baseParentClasses = "flex-1 border-2 rounded-lg relative flex items-center justify-center p-1 cursor-pointer active:scale-95 transition";
 
                 if (q.side === serverSide && q.pos === serverPos) {
-                    // Active Server -> Golden Highlight (Amber)
-                    el.className = `${baseClasses} bg-amber-500 text-slate-950 font-extrabold ring-2 ring-amber-300 shadow-md hover:bg-amber-400`;
-                } else if (q.side === receiverSide && q.pos === receiverPos) {
-                    // Active Receiver -> Blue Highlight
+                    // Active Server -> Utama (Blue Highlight)
                     el.className = `${baseClasses} bg-blue-600 text-white font-extrabold ring-2 ring-blue-300 shadow-md hover:bg-blue-500`;
+                    if (parent) {
+                        parent.className = `${baseParentClasses} bg-blue-600/20 border-blue-400 shadow-[0_0_15px_rgba(37,99,235,0.4)]`;
+                    }
+                    if (dot) {
+                        dot.classList.remove('hidden');
+                        dot.className = "absolute bottom-2 right-2 w-5 h-5 rounded-full bg-amber-400 border border-amber-200 text-slate-900 flex items-center justify-center text-[11px] shadow-[0_0_12px_rgba(251,191,36,0.9)] font-extrabold animate-bounce";
+                    }
+                } else if (q.side === receiverSide && q.pos === receiverPos) {
+                    // Active Receiver -> Subtil (Emas Highlight)
+                    el.className = `${baseClasses} bg-amber-500/20 text-amber-500 border border-amber-400/50 font-bold hover:bg-amber-500/30`;
+                    if (parent) {
+                        parent.className = `${baseParentClasses} bg-amber-500/10 border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.25)]`;
+                    }
+                    if (dot) {
+                        dot.classList.add('hidden');
+                    }
                 } else {
                     // Inactive (Partner in doubles, or inactive quadrant in singles)
                     el.className = `${baseClasses} bg-slate-900/80 text-white/90 font-bold hover:bg-slate-700`;
+                    if (parent) {
+                        parent.className = `${baseParentClasses} court-line`;
+                    }
+                    if (dot) {
+                        dot.classList.add('hidden');
+                    }
                 }
             });
-
-            ['dotTopLeft', 'dotTopRight', 'dotBottomLeft', 'dotBottomRight'].forEach(d => document.getElementById(d).classList.add('hidden'));
-            if (match.servingSide === 'top') { document.getElementById(match.servePos === 'right' ? 'dotTopRight' : 'dotTopLeft').classList.remove('hidden'); } 
-            else { document.getElementById(match.servePos === 'right' ? 'dotBottomRight' : 'dotBottomLeft').classList.remove('hidden'); }
 
             // Handle hybrid lock
             const wrapper = document.getElementById('courtWrapper');
             if (wrapper) {
                 if (match && match.history && match.history.length > 0) {
                     wrapper.style.pointerEvents = 'none';
-                    wrapper.classList.add('opacity-90');
+                    wrapper.classList.add('opacity-60');
                 } else {
                     wrapper.style.pointerEvents = 'auto';
-                    wrapper.classList.remove('opacity-90');
+                    wrapper.classList.remove('opacity-60');
                 }
             }
             window.match = match;
