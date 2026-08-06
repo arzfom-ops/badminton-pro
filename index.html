@@ -600,6 +600,7 @@
                             <div class="flex items-center gap-2">
                                 <span id="serveIndA" class="w-3 h-3 rounded-full bg-teal-400 hidden shadow-[0_0_10px_rgba(45,212,191,0.9)]"></span>
                                 <span id="dispTeamA" class="text-slate-100 text-sm">Tim 1</span>
+                                <span id="handBadgeA" class="hidden bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Bola Ke-1</span>
                             </div>
                             <span id="scoreA" class="text-3xl font-black text-teal-400">0</span>
                         </div>
@@ -608,6 +609,7 @@
                             <div class="flex items-center gap-2">
                                 <span id="serveIndB" class="w-3 h-3 rounded-full bg-teal-400 hidden shadow-[0_0_10px_rgba(45,212,191,0.9)]"></span>
                                 <span id="dispTeamB" class="text-slate-100 text-sm">Tim 2</span>
+                                <span id="handBadgeB" class="hidden bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Bola Ke-1</span>
                             </div>
                             <span id="scoreB" class="text-3xl font-black text-blue-400">0</span>
                         </div>
@@ -635,11 +637,9 @@
                             <div class="court-container">
                                 <div class="court-side">
                                     <div onclick="clickQuadrant('top', 'left', event)" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
-                                        <span id="dotTopLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
                                         <span id="posTopLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer hover:bg-slate-700 transition"></span>
                                     </div>
                                     <div onclick="clickQuadrant('top', 'right', event)" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
-                                        <span id="dotTopRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
                                         <span id="posTopRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer hover:bg-slate-700 transition"></span>
                                     </div>
                                 </div>
@@ -653,11 +653,9 @@
 
                                 <div class="court-side">
                                     <div onclick="clickQuadrant('bottom', 'left', event)" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
-                                        <span id="dotBottomLeft" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
                                         <span id="posBottomLeft" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer hover:bg-slate-700 transition"></span>
                                     </div>
                                     <div onclick="clickQuadrant('bottom', 'right', event)" class="flex-1 border-2 court-line rounded-lg relative flex items-center justify-center p-1 cursor-pointer hover:bg-white/10 active:scale-95 transition">
-                                        <span id="dotBottomRight" class="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-cyan-400 hidden shadow-[0_0_12px_rgba(34,211,238,1)] flex items-center justify-center text-[10px]">🏸</span>
                                         <span id="posBottomRight" class="bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer hover:bg-slate-700 transition"></span>
                                     </div>
                                 </div>
@@ -704,6 +702,7 @@
                             <div class="flex items-center justify-center gap-2 mb-1">
                                 <span id="serveIndA-fs" class="w-3.5 h-3.5 rounded-full bg-teal-400 hidden shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse"></span>
                                 <span id="dispTeamA-fs" class="text-slate-300 font-extrabold text-sm sm:text-base truncate max-w-[200px]">Tim 1</span>
+                                <span id="handBadgeA-fs" class="hidden bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Bola Ke-1</span>
                             </div>
                             <div id="scoreA-fs" class="text-6xl sm:text-7xl md:text-8xl font-black text-teal-400 leading-none">0</div>
                             <span class="fs-tap-hint text-[10px] text-slate-500 font-bold mt-1">TAP UNTUK +1 POIN</span>
@@ -721,6 +720,7 @@
                             <div class="flex items-center justify-center gap-2 mb-1">
                                 <span id="serveIndB-fs" class="w-3.5 h-3.5 rounded-full bg-teal-400 hidden shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse"></span>
                                 <span id="dispTeamB-fs" class="text-slate-300 font-extrabold text-sm sm:text-base truncate max-w-[200px]">Tim 2</span>
+                                <span id="handBadgeB-fs" class="hidden bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Bola Ke-1</span>
                             </div>
                             <div id="scoreB-fs" class="text-6xl sm:text-7xl md:text-8xl font-black text-blue-400 leading-none">0</div>
                             <span class="fs-tap-hint text-[10px] text-slate-500 font-bold mt-1">TAP UNTUK +1 POIN</span>
@@ -2442,6 +2442,51 @@
             document.getElementById('serveIndA-fs').className = match.servingSide === 'top' ? "w-3.5 h-3.5 rounded-full bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse" : "hidden";
             document.getElementById('serveIndB-fs').className = match.servingSide === 'bottom' ? "w-3.5 h-3.5 rounded-full bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.9)] animate-pulse" : "hidden";
 
+            // Update Bola 1 / Bola 2 Badge Visibility and Text
+            const showHandBadge = (match.system === 'classic15') && (!match.isSingle);
+            const handText = match.serverHand === 1 ? "Bola Ke-1" : "Bola Ke-2";
+
+            const badgeA = document.getElementById('handBadgeA');
+            const badgeB = document.getElementById('handBadgeB');
+            const badgeAFs = document.getElementById('handBadgeA-fs');
+            const badgeBFs = document.getElementById('handBadgeB-fs');
+
+            if (badgeA) {
+                if (showHandBadge && match.servingSide === 'top') {
+                    badgeA.innerText = handText;
+                    badgeA.classList.remove('hidden');
+                } else {
+                    badgeA.classList.add('hidden');
+                }
+            }
+
+            if (badgeB) {
+                if (showHandBadge && match.servingSide === 'bottom') {
+                    badgeB.innerText = handText;
+                    badgeB.classList.remove('hidden');
+                } else {
+                    badgeB.classList.add('hidden');
+                }
+            }
+
+            if (badgeAFs) {
+                if (showHandBadge && match.servingSide === 'top') {
+                    badgeAFs.innerText = handText;
+                    badgeAFs.classList.remove('hidden');
+                } else {
+                    badgeAFs.classList.add('hidden');
+                }
+            }
+
+            if (badgeBFs) {
+                if (showHandBadge && match.servingSide === 'bottom') {
+                    badgeBFs.innerText = handText;
+                    badgeBFs.classList.remove('hidden');
+                } else {
+                    badgeBFs.classList.add('hidden');
+                }
+            }
+
             const umpireBtnTop = document.getElementById('umpireBtnTop');
             const umpireBtnBottom = document.getElementById('umpireBtnBottom');
             if (umpireBtnTop) {
@@ -2473,10 +2518,10 @@
 
             // Apply styling highlights
             const quadrants = [
-                { id: 'posTopRight', side: 'top', pos: 'right', dotId: 'dotTopRight' },
-                { id: 'posTopLeft', side: 'top', pos: 'left', dotId: 'dotTopLeft' },
-                { id: 'posBottomRight', side: 'bottom', pos: 'right', dotId: 'dotBottomRight' },
-                { id: 'posBottomLeft', side: 'bottom', pos: 'left', dotId: 'dotBottomLeft' }
+                { id: 'posTopRight', side: 'top', pos: 'right' },
+                { id: 'posTopLeft', side: 'top', pos: 'left' },
+                { id: 'posBottomRight', side: 'bottom', pos: 'right' },
+                { id: 'posBottomLeft', side: 'bottom', pos: 'left' }
             ];
 
             quadrants.forEach(q => {
@@ -2484,39 +2529,28 @@
                 if (!el) return;
 
                 const parent = el.parentElement;
-                const dot = document.getElementById(q.dotId);
 
                 // Base classes
                 const baseClasses = "text-[11px] px-2.5 py-1 rounded-full text-center truncate max-w-full cursor-pointer transition";
                 const baseParentClasses = "flex-1 border-2 rounded-lg relative flex items-center justify-center p-1 cursor-pointer active:scale-95 transition";
 
                 if (q.side === serverSide && q.pos === serverPos) {
-                    // Active Server -> Utama (Blue Highlight)
-                    el.className = `${baseClasses} bg-blue-600 text-white font-extrabold ring-2 ring-blue-300 shadow-md hover:bg-blue-500`;
+                    // Active Server -> Utama (Clasess background highlight bg-white/30 or other high contrast clearly)
+                    el.className = `${baseClasses} bg-white/30 text-white font-extrabold ring-2 ring-white/50 shadow-md hover:bg-white/40`;
                     if (parent) {
-                        parent.className = `${baseParentClasses} bg-blue-600/20 border-blue-400 shadow-[0_0_15px_rgba(37,99,235,0.4)]`;
-                    }
-                    if (dot) {
-                        dot.classList.remove('hidden');
-                        dot.className = "absolute bottom-2 right-2 w-5 h-5 rounded-full bg-amber-400 border border-amber-200 text-slate-900 flex items-center justify-center text-[11px] shadow-[0_0_12px_rgba(251,191,36,0.9)] font-extrabold animate-bounce";
+                        parent.className = `${baseParentClasses} bg-white/20 border-white shadow-[0_0_15px_rgba(255,255,255,0.4)]`;
                     }
                 } else if (q.side === receiverSide && q.pos === receiverPos) {
-                    // Active Receiver -> Subtil (Emas Highlight)
-                    el.className = `${baseClasses} bg-amber-500/20 text-amber-500 border border-amber-400/50 font-bold hover:bg-amber-500/30`;
+                    // Active Receiver -> Subtil/Thin diagonal highlight (bg-white/10 or subtle)
+                    el.className = `${baseClasses} bg-white/10 text-white/80 border border-white/20 font-bold hover:bg-white/20`;
                     if (parent) {
-                        parent.className = `${baseParentClasses} bg-amber-500/10 border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.25)]`;
-                    }
-                    if (dot) {
-                        dot.classList.add('hidden');
+                        parent.className = `${baseParentClasses} bg-white/5 border-white/30 shadow-[0_0_10px_rgba(255,255,255,0.15)]`;
                     }
                 } else {
                     // Inactive (Partner in doubles, or inactive quadrant in singles)
                     el.className = `${baseClasses} bg-slate-900/80 text-white/90 font-bold hover:bg-slate-700`;
                     if (parent) {
                         parent.className = `${baseParentClasses} court-line`;
-                    }
-                    if (dot) {
-                        dot.classList.add('hidden');
                     }
                 }
             });
